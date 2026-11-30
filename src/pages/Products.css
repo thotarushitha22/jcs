@@ -1,0 +1,121 @@
+/* ===== Products page ===== */
+
+.products-page {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-height: calc(100vh - 64px);
+  background: #f8fafc;
+}
+
+.products-topbar {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px 24px 10px;
+}
+
+.products-topbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.products-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.products-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.products-layout {
+  display: flex;
+  flex: 1;
+  gap: 32px;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 24px 24px;
+}
+
+/* Sticky filters on desktop: they stay on screen while the product grid scrolls.
+   Below 1025px the existing mobile drawer rules in Home.css are untouched. */
+@media (min-width: 1025px) {
+  .products-sidebar {
+    position: sticky;
+    top: calc(var(--header-h, 96px) + 16px);
+    align-self: flex-start;
+    max-height: calc(100vh - var(--header-h, 96px) - 32px);
+  }
+}
+
+/* ---- sort box + search box ---- */
+.filter-control {
+  display: block;
+  width: 100%;
+  margin-bottom: 20px;
+  padding: 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  outline: none;
+}
+.filter-control:focus {
+  border-color: var(--signal, #2452ff);
+  box-shadow: 0 0 0 3px var(--signal-tint, #eaefff);
+}
+
+/* ---- accordion sections ---- */
+.filter-section {
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.filter-section-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: #111827;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.filter-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.filter-option input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--signal, #2452ff);
+}
+
+@media (max-width: 720px) {
+  .products-topbar { padding: 16px 16px 8px; }
+  .products-layout { padding: 0 16px 16px; }
+  .products-title { font-size: 20px; }
+}

@@ -1,12 +1,65 @@
+/* ===== BannerRail.css : LIGHT version (full replacement) =====
+   Pale blue panel on the left, photo fading in on the right,
+   dark navy text and a navy button that matches the header bar.
+   Want the dark look back? See "DARK PRESET" right below the tokens. */
+
 .br {
-  --br-accent: #f5bd4f;
+  /* ---- colour tokens: change look here ---- */
+  --br-navy: var(--brand-navy-rgb, 15, 42, 74);   /* header navy as r, g, b */
+  --br-bg-rgb: 244, 248, 255;                      /* light panel */
+  --br-fg: #0f2a4a;                                /* title, logo, counter */
+  --br-fg-soft: #3b4f6b;                           /* sub text */
+  --br-accent-text: #b45309;                       /* small offer line (themes change it) */
+  --br-chip-bg: rgba(15, 42, 74, 0.07);
+  --br-chip-border: rgba(15, 42, 74, 0.22);
+  --br-dot: rgba(15, 42, 74, 0.3);
+  --br-dot-on: #0f2a4a;
+  --br-cta-bg: #0f2a4a;
+  --br-cta-bg-hover: #17406f;
+  --br-cta-fg: #ffffff;
+
+  /* Left/right edge of the content. Matches the Home page product section
+     (max-width 1400px, centred, 20px padding). */
+  --br-edge: max(20px, calc((100% - 1400px) / 2 + 20px));
+
+  /* Banner height. The section is pinned to it so the dots can never end up
+     below the banner. */
+  --br-h: 410px;
+
+  /* The light panel is solid behind the text column (edge + 540px), then fades
+     out, so the photo (the electronics) is fully visible on the right. */
+  --br-solid: calc(var(--br-edge) + 540px);
+
   position: relative;
   width: 100%;
-  max-width: 100vw; /* Stretches full screen */
-  margin: 0; /* Removed top/bottom margin */
-  padding: 0; /* Removed side padding */
+  max-width: 100vw;
+  height: var(--br-h);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
   box-sizing: border-box;
   font-family: inherit;
+}
+
+/* DARK PRESET (previous navy look): replace the tokens above with these and
+   change .br-overlay to rgba(var(--br-navy), ...) with the title/text white.
+   --br-bg-rgb: 15, 42, 74;  --br-fg: #fff;  --br-fg-soft: rgba(255,255,255,.88);
+   --br-accent-text: #f5bd4f;  --br-chip-bg: rgba(255,255,255,.12);
+   --br-chip-border: rgba(255,255,255,.28);  --br-dot: rgba(255,255,255,.5);
+   --br-dot-on: #fff;  --br-cta-bg: #f5bd4f;  --br-cta-fg: #172033; */
+
+/* Kills any border / outline / shadow on the banner boxes, whatever other
+   stylesheet sets it (!important on purpose; buttons and links keep their
+   keyboard focus ring). */
+.br,
+.br-track,
+.br-card,
+.br-media,
+.br-media > img,
+.br-overlay {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
 }
 
 .br-track {
@@ -17,13 +70,11 @@
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   scrollbar-width: none;
-  border-radius: 0; /* Removed rounded corners */
+  border-radius: 0;
   overscroll-behavior-x: contain;
 }
 
-.br-track::-webkit-scrollbar {
-  display: none;
-}
+.br-track::-webkit-scrollbar { display: none; }
 
 .br-card {
   flex: 0 0 100%;
@@ -39,14 +90,11 @@
   display: flex;
   align-items: center;
   width: 100%;
-  height: 410px;
-  min-height: 410px;
-  max-height: 410px;
+  height: var(--br-h);
   overflow: hidden;
-  border-radius: 0; /* Full width look */
-  background: #10223d;
-  color: #ffffff;
-  transition: height 0.3s ease;
+  border-radius: 0;
+  background: rgb(var(--br-bg-rgb));
+  color: var(--br-fg);
 }
 
 .br-media > img {
@@ -57,100 +105,38 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  filter: saturate(1.12) contrast(1.06);
 }
 
+/* Light panel behind the text, fading out completely so the photo is clearly
+   visible on the right. */
 .br-overlay {
   position: absolute;
   inset: 0;
   z-index: -1;
   background: linear-gradient(
     90deg,
-    rgba(12, 35, 75, 0.96) 0%,
-    rgba(25, 61, 113, 0.78) 45%,
-    rgba(12, 35, 75, 0.12) 100%
+    rgba(var(--br-bg-rgb), 0.96) 0,
+    rgba(var(--br-bg-rgb), 0.94) var(--br-solid),
+    rgba(var(--br-bg-rgb), 0.40) calc(var(--br-solid) + 200px),
+    rgba(var(--br-bg-rgb), 0) calc(var(--br-solid) + 480px)
   );
 }
 
 /* =========================================
-   DUSSEHRA — PROFESSIONAL NAVY & GOLD THEME
+   THEMES: only the small offer line changes colour
+   (darker shades so they stay readable on the light panel)
 ========================================= */
-.br-theme-dussehra {
-  --br-accent: #d7bd80;
-}
-
-.br-theme-dussehra .br-media {
-  height: 420px;
-  min-height: 420px;
-  max-height: 420px;
-  background: linear-gradient(
-    115deg,
-    #10243a 0%,
-    #1c3852 55%,
-    #bda36b 100%
-  );
-  border: 1px solid rgba(212, 190, 135, 0.4);
-}
-
-.br-theme-dussehra .br-overlay {
-  background: linear-gradient(
-    90deg,
-    rgba(10, 27, 45, 0.88) 0%,
-    rgba(16, 36, 58, 0.62) 45%,
-    rgba(16, 36, 58, 0.08) 100%
-  );
-}
-
-.br-theme-dussehra .br-title {
-  color: #f0d9a0;
-  letter-spacing: 0.4px;
-}
-
-.br-theme-dussehra .br-sub {
-  color: #f5f0e4;
-}
-
-.br-theme-dussehra .br-cta {
-  background: #d7bd80;
-  color: #10243a;
-  border: 1px solid #ead8aa;
-}
-
-.br-theme-dussehra .br-cta:hover {
-  background: #f0d9a0;
-}
-
-/* =========================================
-   OTHER THEMES
-========================================= */
-.br-theme-diwali { --br-accent: #ffc857; }
-.br-theme-diwali .br-overlay {
-  background: linear-gradient(90deg, rgba(43, 17, 65, 0.96) 0%, rgba(74, 28, 83, 0.78) 45%, rgba(43, 17, 65, 0.12) 100%);
-}
-
-.br-theme-holi { --br-accent: #ffdf5d; }
-.br-theme-holi .br-overlay {
-  background: linear-gradient(90deg, rgba(112, 14, 93, 0.96) 0%, rgba(184, 35, 113, 0.78) 45%, rgba(112, 14, 93, 0.12) 100%);
-}
-
-.br-theme-winter { --br-accent: #8de4ff; }
-.br-theme-winter .br-overlay {
-  background: linear-gradient(90deg, rgba(8, 37, 75, 0.96) 0%, rgba(22, 91, 133, 0.78) 45%, rgba(8, 37, 75, 0.12) 100%);
-}
-
-.br-theme-newyear { --br-accent: #e5c5ff; }
-.br-theme-newyear .br-overlay {
-  background: linear-gradient(90deg, rgba(27, 21, 75, 0.96) 0%, rgba(71, 43, 132, 0.78) 45%, rgba(27, 21, 75, 0.12) 100%);
-}
-
-.br-theme-republic { --br-accent: #ffb15c; }
-.br-theme-republic .br-overlay {
-  background: linear-gradient(90deg, rgba(15, 75, 49, 0.96) 0%, rgba(28, 93, 63, 0.80) 45%, rgba(15, 75, 49, 0.16) 100%);
-}
-
-.br-theme-default { --br-accent: #f5bd4f; }
-.br-theme-default .br-overlay {
-  background: linear-gradient(90deg, rgba(12, 35, 75, 0.96) 0%, rgba(25, 61, 113, 0.78) 45%, rgba(12, 35, 75, 0.12) 100%);
-}
+.br-theme-default  { --br-accent-text: #b45309; }
+.br-theme-dussehra { --br-accent-text: #8a6410; }
+.br-theme-diwali   { --br-accent-text: #b45309; }
+.br-theme-holi     { --br-accent-text: #a21caf; }
+.br-theme-winter   { --br-accent-text: #0369a1; }
+.br-theme-newyear  { --br-accent-text: #7e22ce; }
+.br-theme-republic { --br-accent-text: #c2410c; }
 
 /* =========================================
    TEXT AND BUTTONS
@@ -158,7 +144,7 @@
 .br-brand {
   position: absolute;
   top: 24px;
-  left: 48px; /* Moved in from the screen edge */
+  left: var(--br-edge);
   display: flex;
   align-items: center;
   gap: 7px;
@@ -171,15 +157,15 @@
   width: 43px;
   height: 35px;
   border-radius: 8px;
-  background: #ffffff;
-  color: #17336b;
+  background: var(--br-fg);
+  color: #ffffff;
   font-size: 17px;
   font-weight: 900;
   letter-spacing: -1px;
 }
 
 .br-global {
-  color: #ffffff;
+  color: var(--br-fg);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 2px;
@@ -187,7 +173,8 @@
 
 .br-copy {
   width: min(590px, 68%);
-  padding: 80px 48px 40px; /* Increased padding since it's full width */
+  margin-left: var(--br-edge);
+  padding: 80px 0 40px;
   box-sizing: border-box;
 }
 
@@ -197,10 +184,10 @@
   gap: 6px;
   max-width: 100%;
   padding: 7px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border: 1px solid var(--br-chip-border);
   border-radius: 30px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
+  background: var(--br-chip-bg);
+  color: var(--br-fg);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -209,7 +196,7 @@
 
 .br-eyebrow {
   margin: 15px 0 8px;
-  color: var(--br-accent);
+  color: var(--br-accent-text);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 1.4px;
@@ -219,18 +206,19 @@
 .br-title {
   max-width: 560px;
   margin: 0;
-  color: #ffffff;
+  color: var(--br-fg);
   font-size: clamp(27px, 3.1vw, 43px);
   font-weight: 850;
   line-height: 1.12;
   letter-spacing: -1px;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .br-sub {
   max-width: 465px;
   margin: 12px 0 20px;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--br-fg-soft);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -244,31 +232,36 @@
   padding: 0 17px;
   border: 0;
   border-radius: 8px;
-  background: var(--br-accent);
-  color: #172033;
+  background: var(--br-cta-bg);
+  color: var(--br-cta-fg);
   font-size: 13px;
   font-weight: 800;
+  text-decoration: none;
   cursor: pointer;
-  transition: transform 160ms ease, filter 160ms ease;
+  transition: transform 160ms ease, background 160ms ease;
 }
 
 .br-cta:hover {
+  background: var(--br-cta-bg-hover);
   transform: translateY(-2px);
-  filter: brightness(1.05);
 }
 
 .br-cta:focus-visible,
 .br-arrow:focus-visible,
 .br-dot:focus-visible {
-  outline: 3px solid #ffffff;
+  outline: 3px solid var(--br-fg);
   outline-offset: 3px;
 }
 
+/* Small pill so the counter stays readable over any photo */
 .br-slide-count {
   position: absolute;
-  right: 48px; /* Moved in from the screen edge */
+  right: var(--br-edge);
   bottom: 24px;
-  color: rgba(255, 255, 255, 0.88);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--br-fg);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 2px;
@@ -278,65 +271,82 @@
    NAVIGATION ARROWS AND DOTS
 ========================================= */
 
-/* Hide the arrows completely */
+/* Arrows stay hidden (swipe on phones, dots and auto-play on desktop) */
 .br-arrow {
   display: none !important;
 }
 
 .br-dots {
   position: absolute;
-  right: 0;
-  bottom: 10px;
-  left: 0;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
   display: flex;
-  justify-content: center;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82); /* keeps dots readable over busy photos */
+  pointer-events: none; /* the pill itself must not block swiping */
 }
 
 .br-dot {
-  width: 7px;
-  height: 7px;
+  position: relative;
+  width: 8px;
+  height: 8px;
   padding: 0;
   border: 0;
   border-radius: 20px;
-  background: #cbd2dd;
+  background: var(--br-dot);
   cursor: pointer;
+  pointer-events: auto;
   transition: width 180ms ease, background 180ms ease;
 }
 
+.br-dot::before { /* bigger tap area */
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+
 .br-dot-on {
-  width: 23px;
-  background: #17336b;
+  width: 26px;
+  background: var(--br-dot-on);
 }
 
 /* =========================================
    RESPONSIVE DESIGN
 ========================================= */
 @media (max-width: 768px) {
-  .br-media { height: 370px; min-height: 370px; max-height: 370px; }
-  .br-theme-dussehra .br-media { height: 380px; min-height: 380px; max-height: 380px; }
-  
-  .br-brand { top: 20px; left: 24px; }
+  .br { --br-edge: 20px; --br-h: 370px; }
+
+  /* text covers most of the width on phones, so use an even light panel
+     that still lets the photo show through */
+  .br-overlay { background: rgba(var(--br-bg-rgb), 0.84); }
+
+  .br-brand { top: 20px; }
   .br-logo { width: 37px; height: 31px; font-size: 15px; }
   .br-global { font-size: 10px; }
-  .br-copy { width: 90%; padding: 70px 24px 26px; }
+  .br-copy {
+    width: calc(100% - 2 * var(--br-edge));
+    max-width: 590px;
+    padding: 70px 0 26px;
+  }
   .br-title { font-size: clamp(25px, 5vw, 35px); }
   .br-sub { max-width: 380px; font-size: 13px; }
   .br-eyebrow { font-size: 10px; }
   .br-chip { font-size: 9px; }
-  .br-slide-count { right: 24px; bottom: 16px; }
+  .br-slide-count { bottom: 16px; }
 }
 
 @media (max-width: 420px) {
-  .br-media { height: 350px; min-height: 350px; max-height: 350px; }
-  .br-theme-dussehra .br-media { height: 350px; min-height: 350px; max-height: 350px; }
-  
-  .br-copy { width: 100%; padding: 65px 16px 25px; }
+  .br { --br-h: 350px; }
+
+  .br-copy { padding: 65px 0 25px; }
   .br-title { font-size: 26px; }
   .br-sub { font-size: 12px; line-height: 1.5; }
   .br-cta { min-height: 39px; padding: 0 12px; font-size: 12px; }
-  .br-slide-count { right: 16px; bottom: 12px; }
+  .br-slide-count { bottom: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

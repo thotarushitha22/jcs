@@ -1,0 +1,49 @@
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--paper-line, #e2e5ea);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--ink, #0b1220);
+  box-shadow: 0 1px 2px rgba(11, 18, 32, 0.06);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease,
+    color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.back-btn svg {
+  transition: transform 0.15s ease;
+}
+
+.back-btn:hover {
+  border-color: var(--signal, #2452ff);
+  background: var(--signal-tint, #eaefff);
+  color: var(--signal, #2452ff);
+  box-shadow: 0 4px 12px -4px rgba(36, 82, 255, 0.35);
+}
+
+/* the arrow nudges left on hover */
+.back-btn:hover svg {
+  transform: translateX(-2px);
+}
+
+.back-btn:active {
+  transform: scale(0.95);
+}
+
+.back-btn:focus-visible {
+  outline: 3px solid var(--signal, #2452ff);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back-btn,
+  .back-btn svg {
+    transition: none;
+  }
+}

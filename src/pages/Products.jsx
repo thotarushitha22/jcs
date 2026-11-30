@@ -1,10 +1,12 @@
 import { useEffect, useState, useMemo } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { ChevronDown, ChevronUp, SlidersHorizontal, X } from "lucide-react";
 import { fetchProducts } from "../api/products";
 import ProductCard from "../components/ProductCard";
+import BackButton from "../components/BackButton";
 import { groupProducts } from "../utils/variants";
 import "./Home.css";
+import "./Products.css";
 
 const myCategories = [
   { id: "smartphones", name: "Smartphones", slug: "smartphones" },
@@ -15,23 +17,69 @@ const myCategories = [
 
 const availableBrands = ["Samsung", "Apple", "OnePlus", "Nokia", "Motorola", "Redmi", "realme", "vivo"];
 
+// The filter logic already supported all five ranges, but two of them
+// (₹5,000 to ₹20,000, where most phones sit) were missing from the menu.
+const priceRanges = [
+  { label: "Any Price", val: "all" },
+  { label: "Under ₹1,000", val: "under-1000" },
+  { label: "₹1,000 - ₹5,000", val: "1000-5000" },
+  { label: "₹5,000 - ₹10,000", val: "5000-10000" },
+  { label: "₹10,000 - ₹20,000", val: "10000-20000" },
+  { label: "Over ₹20,000", val: "over-20000" },
+];
+
+/* ---------- small pieces (defined OUTSIDE Products so they are not
+   re-created on every render) ---------- */
+
+function FilterSection({ title, open, onToggle, children }) {
+  return (
+    <div className="filter-section">
+      <button
+        type="button"
+        className="filter-section-btn"
+        onClick={onToggle}
+        aria-expanded={open}
+      >
+        {title}
+        {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+      </button>
+      {open && <div className="filter-section-body">{children}</div>}
+    </div>
+  );
+}
+
+function RadioOption({ name, checked, onChange, children }) {
+  return (
+    <label className="filter-option">
+      <input type="radio" name={name} checked={checked} onChange={onChange} />
+      {children}
+    </label>
+  );
+}
+
+const gridStyle = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+  gap: "20px",
+  paddingBottom: "40px",
+};
+
 export default function Products() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  
+
   const urlSearchQuery = searchParams.get("search") || "";
 
   const [categories] = useState(myCategories);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  
+
   // Filter States
   const [activeCategory, setActiveCategory] = useState("all");
   const [activeBrand, setActiveBrand] = useState("all");
   const [activePriceRange, setActivePriceRange] = useState("all");
   const [activeDiscount, setActiveDiscount] = useState("all");
   const [sort, setSort] = useState("relevance");
-  
+
   const [sidebarSearch, setSidebarSearch] = useState(urlSearchQuery);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
@@ -68,7 +116,7 @@ export default function Products() {
     if (has("tv") || has("television") || has("led tv")) return "tvs";
     if (has("accessory") || has("headphones") || has("charger") || has("case") || has("audio")) return "accessories";
     if (has("phone") || has("mobile") || has("smartphone") || has("cell") || has("5g") || has("4g") || has("moto") || has("galaxy") || has("iphone") || has("redmi") || has("vivo") || has("oppo") || has("oneplus") || has("realme") || has("nokia") || has("samsung")) return "smartphones";
-    
+
     return normalizeCategory(product.category || "uncategorized");
   };
 
@@ -91,6 +139,8 @@ export default function Products() {
     loadProducts();
     return () => { cancelled = true; };
   }, []);
+
+  const activeQuery = urlSearchQuery.trim() || sidebarSearch.trim();
 
   const filteredProducts = useMemo(() => {
     let resultList = [...products];
@@ -138,9 +188,8 @@ export default function Products() {
       });
     }
 
-    const query = urlSearchQuery.trim() || sidebarSearch.trim();
-    if (query) {
-      const q = normalizeCategory(query);
+    if (activeQuery) {
+      const q = normalizeCategory(activeQuery);
       resultList = resultList.filter((product) => {
         const title = normalizeCategory(product.title || product.name || "");
         const brand = normalizeCategory(product.brand || "");
@@ -154,64 +203,49 @@ export default function Products() {
     if (sort === "price-desc") resultList.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
 
     return resultList;
-  }, [products, activeCategory, activeBrand, activePriceRange, activeDiscount, urlSearchQuery, sidebarSearch, sort]);
+  }, [products, activeCategory, activeBrand, activePriceRange, activeDiscount, activeQuery, sort]);
 
   const displayProducts = useMemo(() => groupProducts(filteredProducts), [filteredProducts]);
 
+  // replace: true, so typing in the box does not add a history entry per
+  // keystroke (that made the Back button need dozens of clicks)
   const handleSidebarSearch = (e) => {
     const val = e.target.value;
     setSidebarSearch(val);
     if (val.trim()) {
-      setSearchParams({ search: val });
+      setSearchParams({ search: val }, { replace: true });
     } else {
-      setSearchParams({});
+      setSearchParams({}, { replace: true });
     }
   };
 
-  const FilterSection = ({ title, sectionKey, children }) => (
-    <div style={{ marginBottom: "20px", borderBottom: "1px solid #f1f5f9", paddingBottom: "10px" }}>
-      <button
-        onClick={() => toggleSection(sectionKey)}
-        style={{
-          width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center",
-          background: "transparent", border: "none", padding: "10px 0",
-          fontSize: "15px", fontWeight: "700", color: "#111827", cursor: "pointer", textAlign: "left"
-        }}
-      >
-        {title}
-        {openSections[sectionKey] ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-      </button>
-      <div style={{ display: openSections[sectionKey] ? "flex" : "none", flexDirection: "column", gap: "12px", marginTop: "10px" }}>
-        {children}
-      </div>
-    </div>
-  );
+  const clearAllFilters = () => {
+    setActiveCategory("all");
+    setActiveBrand("all");
+    setActivePriceRange("all");
+    setActiveDiscount("all");
+    setSidebarSearch("");
+    setSearchParams({}, { replace: true });
+  };
+
+  const resultCount = displayProducts.length;
 
   return (
-    <div style={{ backgroundColor: "#f8fafc", minHeight: "calc(100vh - 64px)", display: "flex", flexDirection: "column", position: "relative" }}>
-      
+    <div className="products-page">
+
       {/* Top Bar */}
-      <div style={{ maxWidth: "1440px", width: "100%", margin: "0 auto", padding: "24px 24px 10px 24px" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-            <button 
-              onClick={() => navigate(-1)}
-              style={{ 
-                display: "flex", alignItems: "center", justifyContent: "center",
-                width: "40px", height: "40px", borderRadius: "50%", 
-                border: "1px solid #e2e8f0", backgroundColor: "#ffffff", 
-                cursor: "pointer", color: "#0f172a", fontSize: "18px", fontWeight: "bold", flexShrink: 0
-              }}
-            >
-              &lt;
-            </button>
-            <h2 style={{ fontSize: "24px", fontWeight: "800", color: "#0f172a", margin: 0 }}>
+      <div className="products-topbar">
+        <div className="products-topbar-row">
+          <div className="products-title-wrap">
+            <BackButton fallback="/" />
+            <h1 className="products-title">
               {urlSearchQuery ? `Search for "${urlSearchQuery}"` : "Products"}
-            </h2>
+            </h1>
           </div>
 
-          {/* 🚨 Mobile Filter Button */}
-          <button 
+          {/* Mobile Filter Button (shown by the mobile styles) */}
+          <button
+            type="button"
             className="mobile-filter-btn"
             onClick={() => setIsMobileFilterOpen(true)}
             style={{
@@ -226,80 +260,100 @@ export default function Products() {
       </div>
 
       {/* Main Content Area */}
-      <div style={{ maxWidth: "1440px", width: "100%", margin: "0 auto", display: "flex", gap: "32px", padding: "0 24px 24px 24px", flex: 1 }}>
-        
-        {/* 🚨 SIDEBAR (Becomes a fixed drawer on mobile) */}
-        <aside 
+      <div className="products-layout">
+
+        {/* SIDEBAR (sticky on desktop, a drawer on mobile) */}
+        <aside
           className={`products-sidebar ${isMobileFilterOpen ? "mobile-open" : ""}`}
-          style={{ 
-            width: "280px", flexShrink: 0, backgroundColor: "#fff", borderRadius: "12px", 
+          style={{
+            width: "280px", flexShrink: 0, backgroundColor: "#fff", borderRadius: "12px",
             border: "1px solid #e5e7eb", padding: "24px", overflowY: "auto"
           }}
         >
           {/* Mobile Close Button */}
           <div className="mobile-close-filter" style={{ display: "none", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
             <h3 style={{ margin: 0, fontSize: "18px", fontWeight: "700" }}>Filters</h3>
-            <button onClick={() => setIsMobileFilterOpen(false)} style={{ background: "none", border: "none", cursor: "pointer" }}>
+            <button
+              type="button"
+              aria-label="Close filters"
+              onClick={() => setIsMobileFilterOpen(false)}
+              style={{ background: "none", border: "none", cursor: "pointer" }}
+            >
               <X size={24} />
             </button>
           </div>
 
-          <select 
-            value={sort} 
-            onChange={(e) => setSort(e.target.value)} 
-            style={{ width: "100%", padding: "10px", border: "1px solid #d1d5db", borderRadius: "8px", marginBottom: "20px", outline: "none", fontSize: "14px" }}
+          <select
+            className="filter-control"
+            aria-label="Sort products"
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
           >
-            <option value="relevance">Newest First</option>
+            {/* "Newest First" was the old label, but no newest-first sorting
+                is applied, so it now says what it really does */}
+            <option value="relevance">Featured</option>
             <option value="price-asc">Price: Low to High</option>
             <option value="price-desc">Price: High to Low</option>
           </select>
 
-          <div style={{ position: "relative", marginBottom: "20px" }}>
-            <input 
-              type="text" placeholder="Search products..." value={sidebarSearch} onChange={handleSidebarSearch}
-              style={{ width: "100%", padding: "10px", border: "1px solid #d1d5db", borderRadius: "8px", outline: "none", fontSize: "14px" }}
-            />
-          </div>
+          <input
+            className="filter-control"
+            type="search"
+            aria-label="Filter these products"
+            placeholder="Filter these products..."
+            value={sidebarSearch}
+            onChange={handleSidebarSearch}
+          />
 
-          <FilterSection title="Category" sectionKey="categories">
-            <label style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "14px" }}>
-              <input type="radio" name="category" checked={activeCategory === "all"} onChange={() => setActiveCategory("all")} style={{ width: "16px", height: "16px", accentColor: "#2563eb" }} /> All categories
-            </label>
+          <FilterSection title="Category" open={openSections.categories} onToggle={() => toggleSection("categories")}>
+            <RadioOption name="category" checked={activeCategory === "all"} onChange={() => setActiveCategory("all")}>
+              All categories
+            </RadioOption>
             {categories.map((category) => (
-              <label key={category.id} style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "14px" }}>
-                <input type="radio" name="category" checked={activeCategory === category.slug} onChange={() => setActiveCategory(category.slug)} style={{ width: "16px", height: "16px", accentColor: "#2563eb" }} /> {category.name}
-              </label>
+              <RadioOption
+                key={category.id}
+                name="category"
+                checked={activeCategory === category.slug}
+                onChange={() => setActiveCategory(category.slug)}
+              >
+                {category.name}
+              </RadioOption>
             ))}
           </FilterSection>
 
-          <FilterSection title="Brands" sectionKey="brands">
-            <label style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "14px" }}>
-              <input type="radio" name="brand" checked={activeBrand === "all"} onChange={() => setActiveBrand("all")} style={{ width: "16px", height: "16px", accentColor: "#2563eb" }} /> All Brands
-            </label>
+          <FilterSection title="Brands" open={openSections.brands} onToggle={() => toggleSection("brands")}>
+            <RadioOption name="brand" checked={activeBrand === "all"} onChange={() => setActiveBrand("all")}>
+              All Brands
+            </RadioOption>
             {availableBrands.map((brand) => (
-              <label key={brand} style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "14px" }}>
-                <input type="radio" name="brand" checked={activeBrand === brand} onChange={() => setActiveBrand(brand)} style={{ width: "16px", height: "16px", accentColor: "#2563eb" }} /> {brand}
-              </label>
+              <RadioOption
+                key={brand}
+                name="brand"
+                checked={activeBrand === brand}
+                onChange={() => setActiveBrand(brand)}
+              >
+                {brand}
+              </RadioOption>
             ))}
           </FilterSection>
 
-          <FilterSection title="Price" sectionKey="price">
-            {[
-              { label: "Any Price", val: "all" },
-              { label: "Under ₹1,000", val: "under-1000" },
-              { label: "₹1,000 - ₹5,000", val: "1000-5000" },
-              { label: "Over ₹20,000", val: "over-20000" }
-            ].map((item) => (
-              <label key={item.val} style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "14px" }}>
-                <input type="radio" name="price" checked={activePriceRange === item.val} onChange={() => setActivePriceRange(item.val)} style={{ width: "16px", height: "16px", accentColor: "#2563eb" }} /> {item.label}
-              </label>
+          <FilterSection title="Price" open={openSections.price} onToggle={() => toggleSection("price")}>
+            {priceRanges.map((item) => (
+              <RadioOption
+                key={item.val}
+                name="price"
+                checked={activePriceRange === item.val}
+                onChange={() => setActivePriceRange(item.val)}
+              >
+                {item.label}
+              </RadioOption>
             ))}
           </FilterSection>
         </aside>
 
         {/* Overlay for mobile (darkens background) */}
         {isMobileFilterOpen && (
-          <div 
+          <div
             onClick={() => setIsMobileFilterOpen(false)}
             style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.5)", zIndex: 999 }}
           />
@@ -308,25 +362,39 @@ export default function Products() {
         {/* PRODUCTS GRID */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ marginBottom: "20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ color: "#6b7280", fontSize: "14px", fontWeight: "500" }}>
-              {loading ? "Loading…" : `${displayProducts.length} results`}
+            <span style={{ color: "#6b7280", fontSize: "14px", fontWeight: "500" }} aria-live="polite">
+              {loading ? "Loading…" : `${resultCount} ${resultCount === 1 ? "result" : "results"}`}
             </span>
           </div>
 
           {loading ? (
-            <p>Loading...</p>
-          ) : displayProducts.length === 0 ? (
+            <div style={gridStyle} aria-busy="true" aria-label="Loading products">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="card"
+                  style={{ height: 360, background: "var(--paper-dim)", border: "none", boxShadow: "none" }}
+                />
+              ))}
+            </div>
+          ) : resultCount === 0 ? (
             <div style={{ textAlign: "center", padding: "60px 20px", color: "#6b7280", backgroundColor: "#fff", borderRadius: "12px", border: "1px solid #e5e7eb" }}>
-              <p>No products found matching "{urlSearchQuery}".</p>
-              <button 
-                onClick={() => { setSidebarSearch(""); setSearchParams({}); }} 
-                style={{ marginTop: "12px", padding: "8px 16px", backgroundColor: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}
+              <p>
+                {activeQuery
+                  ? `No products found matching "${activeQuery}".`
+                  : "No products match the selected filters."}
+              </p>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={clearAllFilters}
+                style={{ marginTop: "12px" }}
               >
-                Clear Search
+                Clear all filters
               </button>
             </div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "20px", paddingBottom: "40px" }}>
+            <div style={gridStyle}>
               {displayProducts.map((product, index) => (
                 <ProductCard key={product.id || product._id || index} product={product} />
               ))}

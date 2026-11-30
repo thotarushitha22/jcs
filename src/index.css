@@ -34,11 +34,22 @@
   --radius: 10px;
   --radius-sm: 6px;
   --shadow-card: 0 1px 2px rgba(11, 18, 32, 0.06), 0 8px 24px -12px rgba(11, 18, 32, 0.12);
+
+  /* NEW: sticky header height, used for scroll offset. Adjust to match your Navbar. */
+  --header-h: 96px;
+
+  /* NEW: the exact navy used by the header bar (measured from your screenshot).
+     Use these in the banner so both always match. */
+  --brand-navy: #0f2a4a;
+  --brand-navy-rgb: 15, 42, 74;
 }
 
 * { box-sizing: border-box; }
 
 html, body { margin: 0; padding: 0; }
+
+/* NEW: anchor links / scrollIntoView no longer land under the sticky header */
+html { scroll-padding-top: var(--header-h); }
 
 body {
   background: var(--paper);
@@ -85,7 +96,7 @@ img { max-width: 100%; display: block; }
   padding: 0 24px;
 }
 
-.page { flex: 1; padding: 40px 0 80px; }
+.page { flex: 1; padding: 40px 0 110px; }
 
 /* ---- buttons ---- */
 .btn {
@@ -116,6 +127,14 @@ img { max-width: 100%; display: block; }
 
 .btn-block { width: 100%; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* NEW: visible keyboard focus everywhere */
+.btn:focus-visible,
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
 
 /* ---- badges ---- */
 .badge {
@@ -162,4 +181,11 @@ img { max-width: 100%; display: block; }
 
 @media (max-width: 720px) {
   .container { padding: 0 16px; }
+  :root { --header-h: 72px; }
 }
+
+/* ===== Home page: no blank strip above the banner or below the CTA =====
+   Home.jsx renders <div className="page home-page">. The generic .page rule adds
+   40px of top padding, which is the white strip under the header. */
+.page.home-page { padding-top: 0; padding-bottom: 0; }
+.page.home-page > :first-child { margin-top: 0; }

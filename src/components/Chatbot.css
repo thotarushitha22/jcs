@@ -855,3 +855,27 @@
 .chatbot-header .chatbot-avatar svg {
   fill: none !important;
 }
+/* ===== Append to the END of Chatbot.css ===== */
+
+/* Launcher becomes a labelled pill so visitors know what it is */
+.chatbot-launcher {
+  width: auto;
+  height: auto;
+  padding: 12px 18px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+}
+.chatbot-launcher-label {
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* On phones keep it a compact icon-only button */
+@media (max-width: 720px) {
+  .chatbot-launcher { padding: 12px; }
+  .chatbot-launcher-label { display: none; }
+}

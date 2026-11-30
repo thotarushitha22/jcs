@@ -9,6 +9,12 @@ import WhyChooseUs from "../components/WhyChooseUs";
 import CtaBanner from "../components/CtaBanner";
 import "./Home.css";
 
+const gridStyle = {
+  display: "grid",
+  gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
+  gap: "20px",
+};
+
 export default function Home() {
   const [searchParams] = useSearchParams();
   // Get the search query from the URL (e.g., "?search=apple")
@@ -17,6 +23,7 @@ export default function Home() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0); // bump to retry after an error
 
   useEffect(() => {
     let cancelled = false;
@@ -24,7 +31,7 @@ export default function Home() {
       try {
         setLoading(true);
         setError(null);
-        
+
         // Fetch all products from the backend
         const data = await fetchProducts();
 
@@ -40,8 +47,10 @@ export default function Home() {
       }
     };
     loadProducts();
-    return () => { cancelled = true; };
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
   // Filter the products based on the search query
   const displayProducts = useMemo(() => {
@@ -54,7 +63,7 @@ export default function Home() {
         const brand = String(product.brand || "").toLowerCase();
         const sku = String(product.sku || "").toLowerCase();
         const model = String(product.model || "").toLowerCase();
-        
+
         return title.includes(q) || brand.includes(q) || sku.includes(q) || model.includes(q);
       });
     }
@@ -62,69 +71,120 @@ export default function Home() {
     return groupProducts(result);
   }, [products, urlSearchQuery]);
 
+  // If searching, show all results. Otherwise show 10 (2 rows) on the homepage.
+  const visibleProducts = urlSearchQuery ? displayProducts : displayProducts.slice(0, 10);
+
   return (
-    <div className="page">
+    // "home-page" removes the generic .page padding so the banner sits right under the header
+    <div className="page home-page">
       <BannerRail />
 
-      <section style={{ padding: "20px", maxWidth: "1400px", margin: "0 auto", marginBottom: "96px" }}>
-        
-        {/* 🚨 FIXED: Added flexWrap and gap so it stacks nicely on mobile */}
-        <div 
-          style={{ 
-            display: "flex", 
-            justifyContent: "space-between", 
-            alignItems: "center", 
+      <section
+        style={{
+          padding: "32px 20px 0",
+          maxWidth: "1400px",
+          margin: "0 auto",
+          marginBottom: "64px",
+        }}
+      >
+        {/* flexWrap + gap so the heading and link stack nicely on mobile */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
             marginBottom: "24px",
             flexWrap: "wrap",
-            gap: "12px"
+            gap: "12px",
           }}
         >
-          <h2 style={{ fontSize: "26px", fontWeight: "800", color: "#111827", margin: 0, lineHeight: 1.2 }}>
+          <h2
+            style={{
+              fontSize: "26px",
+              fontWeight: "800",
+              color: "var(--ink)",
+              margin: 0,
+              lineHeight: 1.2,
+            }}
+          >
             {urlSearchQuery ? `Search Results for "${urlSearchQuery}"` : "Featured Products"}
           </h2>
-          
-          <Link 
+
+          <Link
             to="/products"
-            style={{ 
-              textDecoration: "none", 
-              color: "#2563eb", 
-              fontSize: "15px", 
-              fontWeight: "600", 
-              display: "flex", 
-              alignItems: "center", 
+            style={{
+              textDecoration: "none",
+              color: "var(--signal)",
+              fontSize: "15px",
+              fontWeight: "600",
+              display: "flex",
+              alignItems: "center",
               gap: "6px",
-              whiteSpace: "nowrap" 
+              whiteSpace: "nowrap",
             }}
           >
             View All →
           </Link>
         </div>
 
-        {error && <p style={{ color: "red" }}>Couldn't load products: {error}</p>}
-
         {loading ? (
-          <p>Loading products...</p>
-        ) : displayProducts.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "60px 20px", backgroundColor: "#fff", borderRadius: "12px", border: "1px solid #e5e7eb" }}>
-            <p style={{ fontSize: "16px", color: "#6b7280" }}>No products found matching "{urlSearchQuery}".</p>
-            <Link to="/" style={{ display: "inline-block", marginTop: "12px", padding: "8px 16px", backgroundColor: "#2563eb", color: "#fff", borderRadius: "6px", textDecoration: "none" }}>
-              Clear Search
-            </Link>
+          // Grey placeholders instead of a bare "Loading..." line
+          <div className="grid" style={gridStyle} aria-busy="true" aria-label="Loading products">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <div
+                key={i}
+                className="card"
+                style={{ height: 360, background: "var(--paper-dim)", border: "none", boxShadow: "none" }}
+              />
+            ))}
           </div>
-        ) : (
-          <div 
-            className="grid" 
-            style={{ 
-              display: "grid", 
-              gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", 
-              gap: "20px" 
+        ) : error ? (
+          <div
+            role="alert"
+            style={{
+              textAlign: "center",
+              padding: "48px 20px",
+              background: "#fff",
+              borderRadius: "12px",
+              border: "1px solid var(--paper-line)",
             }}
           >
-            {/* 
-              If searching, show all results. 
-              If not searching, show only 10 (2 rows) on the homepage.
-            */}
-            {(urlSearchQuery ? displayProducts : displayProducts.slice(0, 10)).map((product, index) => (
+            <p style={{ color: "var(--danger)", fontWeight: 600 }}>
+              Couldn't load products: {error}
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ marginTop: "12px" }}
+              onClick={() => setReloadKey((k) => k + 1)}
+            >
+              Try again
+            </button>
+          </div>
+        ) : visibleProducts.length === 0 ? (
+          <div
+            style={{
+              textAlign: "center",
+              padding: "60px 20px",
+              backgroundColor: "#fff",
+              borderRadius: "12px",
+              border: "1px solid var(--paper-line)",
+            }}
+          >
+            <p style={{ fontSize: "16px", color: "var(--slate)" }}>
+              {urlSearchQuery
+                ? `No products found matching "${urlSearchQuery}".`
+                : "No products are available right now. Please check back soon."}
+            </p>
+            {urlSearchQuery && (
+              <Link to="/" className="btn btn-primary" style={{ marginTop: "12px" }}>
+                Clear search
+              </Link>
+            )}
+          </div>
+        ) : (
+          <div className="grid" style={gridStyle}>
+            {visibleProducts.map((product, index) => (
               <ProductCard key={product.id || product._id || index} product={product} />
             ))}
           </div>

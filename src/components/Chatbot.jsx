@@ -7,7 +7,7 @@ import {
   Sparkles,
   RotateCcw,
   ChevronDown,
-} from "lucide-react"; // 🚨 Removed MessageCircle, added Bot
+} from "lucide-react";
 import "./Chatbot.css";
 
 const API_URL = "https://jcs-server-1.onrender.com/api/chat";
@@ -35,6 +35,9 @@ export default function Chatbot() {
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  // Always points at the latest sendQuestion, so the window event listener
+  // below never uses stale messages/loading state.
+  const sendQuestionRef = useRef(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
@@ -55,7 +58,7 @@ export default function Chatbot() {
 
       const question = event.detail?.question;
       if (question) {
-        sendQuestion(question);
+        sendQuestionRef.current?.(question);
       }
     };
 
@@ -125,13 +128,16 @@ export default function Chatbot() {
     } catch (err) {
       setError(
         err.message === "Failed to fetch"
-          ? "Unable to connect to the assistant. Check your internet connection and backend deployment."
+          ? "Unable to connect to the assistant. Check your internet connection and try again."
           : err.message || "Something went wrong. Please try again."
       );
     } finally {
       setLoading(false);
     }
   };
+
+  // Keep the ref pointing at the newest version on every render
+  sendQuestionRef.current = sendQuestion;
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -140,9 +146,7 @@ export default function Chatbot() {
 
   const resetChat = () => {
     if (loading) return;
-    setMessages([
-      { ...WELCOME_MESSAGE, time: new Date() },
-    ]);
+    setMessages([{ ...WELCOME_MESSAGE, time: new Date() }]);
     setError("");
   };
 
@@ -161,8 +165,8 @@ export default function Chatbot() {
           onClick={() => setOpen(true)}
           aria-label="Open JCS Global AI Assistant"
         >
-          {/* 🚨 CHANGED ICON HERE */}
-          <Bot size={28} className="chatbot-launcher-icon" />
+          <Bot size={26} className="chatbot-launcher-icon" />
+          <span className="chatbot-launcher-label">Ask AI</span>
         </button>
       )}
 
@@ -245,9 +249,7 @@ export default function Chatbot() {
                     {message.role === "user" ? "You" : "JCS Assistant"}
                   </div>
 
-                  <div className="chatbot-bubble">
-                    {message.content}
-                  </div>
+                  <div className="chatbot-bubble">{message.content}</div>
 
                   <time className="chatbot-message-time">
                     {formatTime(message.time)}
@@ -277,9 +279,7 @@ export default function Chatbot() {
                   <Bot size={17} />
                 </div>
                 <div className="chatbot-message-content">
-                  <div className="chatbot-message-label">
-                    JCS Assistant
-                  </div>
+                  <div className="chatbot-message-label">JCS Assistant</div>
                   <div className="chatbot-bubble chatbot-typing">
                     <span />
                     <span />

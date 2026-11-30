@@ -25,18 +25,30 @@ const MAP_URL =
     "JCS Group, current office road, 76-16-53, Bhavani Puram, RR Nagar, Vijayawada, Andhra Pradesh 520012"
   );
 
+/* Paste your REAL page URLs here. Empty ones are hidden automatically,
+   so visitors are never sent to the generic facebook.com / x.com homepages. */
 const SOCIAL = {
-  facebook: "https://www.facebook.com/",
-  x: "https://x.com/",
-  youtube: "https://www.youtube.com/",
-  instagram: "https://www.instagram.com/",
+  facebook: "",
+  x: "",
+  youtube: "",
+  instagram: "",
 };
 
+const SOCIAL_LABELS = {
+  facebook: "Facebook",
+  x: "X",
+  youtube: "YouTube",
+  instagram: "Instagram",
+};
+
+/* Policy links jump to a section of the policies page.
+   Give each section on that page a matching id
+   (id="terms", id="privacy", id="security", id="returns"). */
 const COLUMNS = [
   {
     title: "Marketplace",
     links: [
-      { label: "Browse stock", to: "/" },
+      { label: "Browse stock", to: "/products" },
       { label: "Register as a buyer", to: "/register" },
       { label: "Sign in", to: "/login" },
       { label: "My account", to: "/account" },
@@ -55,10 +67,10 @@ const COLUMNS = [
   {
     title: "Policies",
     links: [
-      { label: "Cancellation & returns", to: "/account/policies" },
-      { label: "Terms of use", to: "/account/policies" },
-      { label: "Privacy", to: "/account/policies" },
-      { label: "Security", to: "/account/policies" },
+      { label: "Cancellation & returns", to: "/account/policies#returns" },
+      { label: "Terms of use", to: "/account/policies#terms" },
+      { label: "Privacy", to: "/account/policies#privacy" },
+      { label: "Security", to: "/account/policies#security" },
       {
         label: "Grievance redressal",
         href: `mailto:${COMPANY.email}?subject=Grievance`,
@@ -82,7 +94,11 @@ function FooterLink({ link }) {
     return <Link to={link.to}>{link.label}</Link>;
   }
   return (
-    <a href={link.href} target={link.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer">
+    <a
+      href={link.href}
+      target={link.href.startsWith("http") ? "_blank" : undefined}
+      rel="noreferrer"
+    >
       {link.label}
     </a>
   );
@@ -133,6 +149,8 @@ function SocialIcon({ name }) {
 }
 
 export default function Footer() {
+  const socialLinks = Object.entries(SOCIAL).filter(([, url]) => url);
+
   return (
     <footer className="footer">
       {/* ================= MAIN ROW ================= */}
@@ -159,21 +177,24 @@ export default function Footer() {
           ))}
           <a href={`mailto:${COMPANY.email}`}>{COMPANY.email}</a>
 
-          <h4 className="footer-social-title">Social</h4>
-          <div className="footer-social">
-            <a href={SOCIAL.facebook} target="_blank" rel="noreferrer" aria-label="Facebook">
-              <SocialIcon name="facebook" />
-            </a>
-            <a href={SOCIAL.x} target="_blank" rel="noreferrer" aria-label="X">
-              <SocialIcon name="x" />
-            </a>
-            <a href={SOCIAL.youtube} target="_blank" rel="noreferrer" aria-label="YouTube">
-              <SocialIcon name="youtube" />
-            </a>
-            <a href={SOCIAL.instagram} target="_blank" rel="noreferrer" aria-label="Instagram">
-              <SocialIcon name="instagram" />
-            </a>
-          </div>
+          {socialLinks.length > 0 && (
+            <>
+              <h4 className="footer-social-title">Social</h4>
+              <div className="footer-social">
+                {socialLinks.map(([name, url]) => (
+                  <a
+                    key={name}
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={SOCIAL_LABELS[name]}
+                  >
+                    <SocialIcon name={name} />
+                  </a>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Office address */}

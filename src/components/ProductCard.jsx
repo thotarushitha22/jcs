@@ -18,6 +18,9 @@ export default function ProductCard({ product }) {
   const stock = Number(current.stock || 0);
   const isOutOfStock = stock <= 0;
 
+  // Discount shown as a badge next to the struck-through MRP
+  const discount = mrp > price ? Math.round((1 - price / mrp) * 100) : 0;
+
   // Several listings of the same phone were merged into this one card
   const variants = Array.isArray(product.siblings) ? product.siblings : [];
   const options = variants.length > 1 ? buildOptions(variants, current) : null;
@@ -46,12 +49,13 @@ export default function ProductCard({ product }) {
 
         <div className="p-price-row">
           {showFrom && <span className="p-from">From</span>}
-          <span className="p-price mono">
-            ₹{price.toLocaleString("en-IN")}
-          </span>
+          <span className="p-price">₹{price.toLocaleString("en-IN")}</span>
 
           {mrp > price && (
-            <span className="p-mrp mono">₹{mrp.toLocaleString("en-IN")}</span>
+            <>
+              <span className="p-mrp">₹{mrp.toLocaleString("en-IN")}</span>
+              <span className="p-discount">{discount}% off</span>
+            </>
           )}
 
           {options && options.colour.length > 0 && (

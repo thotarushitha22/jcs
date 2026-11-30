@@ -1,0 +1,88 @@
+/* src/components/PromoCard.css */
+
+.promo-scroll-container {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 12px;
+  /* Hide scrollbar for clean look */
+  scrollbar-width: none; 
+  -ms-overflow-style: none;
+}
+.promo-scroll-container::-webkit-scrollbar {
+  display: none;
+}
+
+.promo-card {
+  position: relative;
+  flex: 0 0 240px; /* Fixed width like the screenshot */
+  scroll-snap-align: start;
+  aspect-ratio: 1 / 1.45; /* Tall portrait ratio */
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 16px 0 16px;
+  box-sizing: border-box;
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.promo-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px rgba(4, 67, 54, 0.2);
+}
+
+/* Gold diagonal accent on the right side (like the earbuds card) */
+.promo-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, transparent 55%, rgba(255, 215, 0, 0.15) 55%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.promo-card-text {
+  position: relative;
+  z-index: 2;
+}
+
+.promo-card-text h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #ffffff;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.promo-card-image-wrapper {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 1;
+}
+
+.promo-card-img {
+  width: 110%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+  /* Fades the bottom of the image into the green background */
+  mask-image: linear-gradient(to bottom, black 80%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 80%, transparent 100%);
+}

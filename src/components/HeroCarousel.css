@@ -1,13 +1,30 @@
+/* ===== HeroCarousel.css : full replacement =====
+   Keep a backup of your old file first. If festival artwork (FestiveArt)
+   looks wrong, copy its old rules back into this file. */
+
 .hero-carousel {
+  --hc-from: #0b1b3a;
+  --hc-to: #1636b8;
+  --hc-accent: #f6b73c;
+
   position: relative;
-  height: 440px;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: clamp(340px, 46vh, 460px);
   overflow: hidden;
-  background: var(--ink);
+  color: #fff;
+  background: var(--hc-from);
+  border: 0;
+  outline: 0;
 }
 
+/* ---- background photos ---- */
 .hc-slide {
   position: absolute;
   inset: 0;
+  z-index: 0;
   background-size: cover;
   background-position: center;
   opacity: 0;
@@ -15,108 +32,179 @@
 }
 .hc-slide.hc-active { opacity: 1; }
 
+/* Strong left-to-right fade: text stays readable on ANY photo */
 .hc-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(11,18,32,0.92) 0%, rgba(11,18,32,0.72) 45%, rgba(11,18,32,0.35) 100%);
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    rgba(8, 18, 40, 0.95) 0%,
+    rgba(8, 18, 40, 0.84) 38%,
+    rgba(8, 18, 40, 0.4) 70%,
+    rgba(8, 18, 40, 0.18) 100%
+  );
 }
 
-.hc-content {
-  position: relative;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 16px;
-  max-width: 580px;
-  color: #fff;
-}
-
-.hc-title {
-  font-size: 42px;
-  line-height: 1.15;
-  margin: 0;
-}
-
-.hc-sub {
-  color: var(--slate-light);
-  font-size: 17px;
-  max-width: 480px;
-}
-
-.hc-content .btn {
-  width: fit-content;
-  margin-top: 8px;
-  font-size: 15px;
-  padding: 13px 24px;
-}
-
-.hc-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.12);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  backdrop-filter: blur(4px);
-}
-.hc-arrow:hover { background: rgba(255,255,255,0.24); }
-.hc-prev { left: 24px; }
-.hc-next { right: 24px; }
-
-.hc-dots {
-  position: absolute;
-  bottom: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 8px;
-}
-.hc-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.35);
-  transition: background 0.2s ease, width 0.2s ease;
-}
-.hc-dot-active { background: #fff; width: 24px; border-radius: 4px; }
-
-@media (max-width: 720px) {
-  .hero-carousel { height: 380px; }
-  .hc-title { font-size: 30px; }
-  .hc-arrow { display: none; }
-}
-
-/* ---- Festival campaigns ---- */
+/* Festival colour wash */
 .hc-tint {
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, var(--hc-from), var(--hc-to));
-  opacity: 0.55;
+  z-index: 1;
+  background: linear-gradient(120deg, var(--hc-from), var(--hc-to));
+  opacity: 0.45;
+  mix-blend-mode: multiply;
 }
-.hc-festive .hc-overlay {
-  background: linear-gradient(90deg, rgba(11,18,32,0.78) 0%, rgba(11,18,32,0.5) 45%, rgba(11,18,32,0.1) 100%);
-}
-.hc-festive .eyebrow { color: var(--hc-accent); }
 
-.hc-art {
+/* ---- text block ----
+   Left edge matches the Featured Products section (about 101px at 1900px wide). */
+.hc-inner {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  max-width: 1700px;
+  margin: 0 auto;
+  padding: 48px clamp(16px, 5.3vw, 101px);
+}
+
+.hc-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.hc-eyebrow {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hc-accent);
+}
+
+.hc-title {
+  max-width: 18ch;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(30px, 4.6vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.hc-sub {
+  max-width: 46ch;
+  font-size: clamp(15px, 1.4vw, 18px);
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.hc-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 13px 22px;
+  border-radius: var(--radius-sm);
+  background: var(--hc-accent);
+  color: #0b1220;
+  font-weight: 700;
+  font-size: 15px;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+.hc-cta:hover { filter: brightness(1.06); }
+.hc-cta:active { transform: translateY(1px); }
+
+/* ---- dots: clearly visible active state ---- */
+.hc-dots {
   position: absolute;
-  right: 6%;
-  top: 50%;
-  transform: translateY(-50%);
-  width: min(40%, 480px);
-  height: 90%;
-  pointer-events: none;
+  left: 50%;
+  bottom: 18px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateX(-50%);
+}
+.hc-dot {
+  position: relative;
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.hc-dot::before { content: ""; position: absolute; inset: -10px; } /* bigger tap area */
+.hc-dot-active {
+  width: 30px;
+  background: #fff;
 }
 
+/* ---- counter ---- */
+.hc-counter {
+  position: absolute;
+  right: clamp(16px, 5.3vw, 101px);
+  bottom: 16px;
+  z-index: 4;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ---- arrows: appear on hover/focus, desktop only ---- */
+.hc-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(8, 18, 40, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 0.2s ease, background 0.15s ease;
+}
+.hc-prev { left: 16px; }
+.hc-next { right: 16px; }
+.hero-carousel:hover .hc-arrow,
+.hc-arrow:focus-visible { opacity: 1; }
+.hc-arrow:hover { background: rgba(8, 18, 40, 0.85); }
+
+.hc-dot:focus-visible,
+.hc-arrow:focus-visible,
+.hc-cta:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* ---- phones ---- */
 @media (max-width: 720px) {
-  .hc-art { right: -14%; width: 80%; opacity: 0.3; }
+  .hero-carousel { min-height: 380px; }
+  .hc-inner { padding-top: 36px; padding-bottom: 56px; }
+  .hc-arrow { display: none; }
+  .hc-counter { display: none; }
+  .hc-overlay {
+    background: linear-gradient(180deg, rgba(8, 18, 40, 0.88), rgba(8, 18, 40, 0.7));
+  }
 }
-@media (prefers-reduced-motion: reduce) {
-  .hc-slide { transition: none; }
-}
+
+/* ---- removes the blank strip between the header and the hero on the home page ---- */
+.page:has(.hero-carousel) { padding-top: 0; }
