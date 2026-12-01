@@ -1,0 +1,89 @@
+.bs-title {
+  margin: 0 0 16px;
+  color: var(--ink, #0b1220);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.bs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+}
+
+.bs-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px 12px 18px;
+  border: 1px solid var(--paper-line, #e2e5ea);
+  border-radius: 14px;
+  background: #ffffff;
+  text-align: center;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.bs-tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--signal, #2452ff);
+  box-shadow: 0 10px 24px -12px rgba(11, 18, 32, 0.25);
+}
+
+.bs-tile:focus-visible {
+  outline: 3px solid var(--signal, #2452ff);
+  outline-offset: 3px;
+}
+
+.bs-img {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 190px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--paper, #f7f8fa);
+}
+
+.bs-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.bs-tile h3 {
+  margin: 0;
+  color: var(--ink, #0b1220);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.bs-from {
+  margin: 4px 0 0;
+  color: var(--ink, #0b1220);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.bs-count {
+  margin: 2px 0 0;
+  color: var(--slate-light, #8892a6);
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .bs-title { font-size: 20px; }
+  .bs-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+}
+.bs-img {
+  /* ... existing styles ... */
+  overflow: hidden; /* Hides the parts of the image that zoom out of bounds */
+}
+
+.bs-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* Change from 'contain' to 'cover' */
+  transform: scale(1.3); /* Zooms in to cut off the text at the edges */
+}

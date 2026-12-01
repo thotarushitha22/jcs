@@ -18,6 +18,7 @@ import {
 } from "./context/CartContext";
 
 import Navbar from "./components/Navbar";
+import CategoryBar from "./components/CategoryBar"; // <-- ADDED: category strip under the header
 import Footer from "./components/Footer";
 import LiveTour from "./components/LiveTour";
 import Chatbot from "./components/Chatbot";
@@ -163,6 +164,9 @@ function MainStoreLayout() {
   return (
     <>
       <Navbar />
+
+      {/* Category strip (shows only on the home page and /products) */}
+      <CategoryBar />
 
       <Routes>
 

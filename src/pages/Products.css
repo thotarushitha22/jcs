@@ -114,6 +114,49 @@
   accent-color: var(--signal, #2452ff);
 }
 
+/* ---- "filters applied" chips (Flipkart / Amazon style) ---- */
+.pf-active {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.pf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 999px;
+  background: var(--signal-tint, #eaefff);
+  color: var(--signal-dark, #1636b8);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pf-chip button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+}
+.pf-chip button:hover { background: rgba(36, 82, 255, 0.15); }
+
+.pf-clear {
+  padding: 6px 8px;
+  color: var(--slate, #47536b);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pf-clear:hover { color: var(--signal, #2452ff); }
+
 @media (max-width: 720px) {
   .products-topbar { padding: 16px 16px 8px; }
   .products-layout { padding: 0 16px 16px; }

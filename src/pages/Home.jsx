@@ -2,12 +2,17 @@ import { useEffect, useState, useMemo } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { fetchProducts } from "../api/products";
 import ProductCard from "../components/ProductCard";
-import { groupProducts } from "../utils/variants";
+import ProductRail from "../components/ProductRail";
+import ShopByCategory from "../components/ShopByCategory";
+import BrandSpotlight from "../components/BrandSpotlight";
 import BannerRail from "../components/BannerRail";
 import HowItWorks from "../components/HowItWorks";
 import WhyChooseUs from "../components/WhyChooseUs";
 import CtaBanner from "../components/CtaBanner";
+import { groupProducts } from "../utils/variants";
+import { CATEGORIES, categoryOf, discountOf } from "../utils/catalog";
 import "./Home.css";
+import "./Marketplace.css";
 
 const gridStyle = {
   display: "grid",
@@ -15,9 +20,12 @@ const gridStyle = {
   gap: "20px",
 };
 
+// Panel colours for the category rails, repeated if there are more rails
+const RAIL_TONES = ["sky", "mint", "lilac", "sand"];
+
 export default function Home() {
   const [searchParams] = useSearchParams();
-  // Get the search query from the URL (e.g., "?search=apple")
+  // Search from the header: /?search=apple
   const urlSearchQuery = searchParams.get("search") || "";
 
   const [products, setProducts] = useState([]);
@@ -32,7 +40,6 @@ export default function Home() {
         setLoading(true);
         setError(null);
 
-        // Fetch all products from the backend
         const data = await fetchProducts();
 
         if (cancelled) return;
@@ -52,103 +59,93 @@ export default function Home() {
     };
   }, [reloadKey]);
 
-  // Filter the products based on the search query
-  const displayProducts = useMemo(() => {
-    let result = [...products];
+  // Variants of the same phone/laptop are merged into one card
+  const grouped = useMemo(() => groupProducts(products), [products]);
 
-    if (urlSearchQuery.trim()) {
-      const q = urlSearchQuery.toLowerCase().trim();
-      result = result.filter((product) => {
+  // ---- search mode: just the matching products
+  const searchResults = useMemo(() => {
+    const q = urlSearchQuery.toLowerCase().trim();
+    if (!q) return [];
+    return groupProducts(
+      products.filter((product) => {
         const title = String(product.title || product.name || "").toLowerCase();
         const brand = String(product.brand || "").toLowerCase();
         const sku = String(product.sku || "").toLowerCase();
         const model = String(product.model || "").toLowerCase();
-
         return title.includes(q) || brand.includes(q) || sku.includes(q) || model.includes(q);
-      });
-    }
-
-    return groupProducts(result);
+      })
+    );
   }, [products, urlSearchQuery]);
 
-  // If searching, show all results. Otherwise show 10 (2 rows) on the homepage.
-  const visibleProducts = urlSearchQuery ? displayProducts : displayProducts.slice(0, 10);
+  // ---- marketplace sections (all built from the real catalogue)
+  const deals = useMemo(
+    () =>
+      grouped
+        .filter((p) => discountOf(p) >= 10)
+        .sort((a, b) => discountOf(b) - discountOf(a))
+        .slice(0, 12),
+    [grouped]
+  );
 
+  const categoryRails = useMemo(
+    () =>
+      CATEGORIES.map((category) => ({
+        ...category,
+        items: grouped.filter((p) => categoryOf(p) === category.slug).slice(0, 12),
+      })).filter((rail) => rail.items.length > 0),
+    [grouped]
+  );
+
+  /* ---------------- search results page ---------------- */
+  if (urlSearchQuery.trim()) {
+    return (
+      <div className="page home-page">
+        <section className="mp-results">
+          <div className="mp-results-head">
+            <h2 className="mp-results-title">Search results for "{urlSearchQuery}"</h2>
+            <Link to="/products" className="mp-results-all">View all products →</Link>
+          </div>
+
+          {loading ? (
+            <p>Loading products...</p>
+          ) : error ? (
+            <p role="alert" style={{ color: "var(--danger)" }}>Couldn't load products: {error}</p>
+          ) : searchResults.length === 0 ? (
+            <div className="mp-empty">
+              <p>No products found matching "{urlSearchQuery}".</p>
+              <Link to="/" className="btn btn-primary" style={{ marginTop: "12px" }}>
+                Clear search
+              </Link>
+            </div>
+          ) : (
+            <div className="grid" style={gridStyle}>
+              {searchResults.map((product, index) => (
+                <ProductCard key={product.id || product._id || index} product={product} />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    );
+  }
+
+  /* ---------------- home page ---------------- */
   return (
-    // "home-page" removes the generic .page padding so the banner sits right under the header
     <div className="page home-page">
       <BannerRail />
 
-      <section
-        style={{
-          padding: "32px 20px 0",
-          maxWidth: "1400px",
-          margin: "0 auto",
-          marginBottom: "64px",
-        }}
-      >
-        {/* flexWrap + gap so the heading and link stack nicely on mobile */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: "24px",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
-        >
-          <h2
-            style={{
-              fontSize: "26px",
-              fontWeight: "800",
-              color: "var(--ink)",
-              margin: 0,
-              lineHeight: 1.2,
-            }}
-          >
-            {urlSearchQuery ? `Search Results for "${urlSearchQuery}"` : "Featured Products"}
-          </h2>
-
-          <Link
-            to="/products"
-            style={{
-              textDecoration: "none",
-              color: "var(--signal)",
-              fontSize: "15px",
-              fontWeight: "600",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              whiteSpace: "nowrap",
-            }}
-          >
-            View All →
-          </Link>
-        </div>
-
+      <div className="mp-stack">
         {loading ? (
-          // Grey placeholders instead of a bare "Loading..." line
-          <div className="grid" style={gridStyle} aria-busy="true" aria-label="Loading products">
-            {Array.from({ length: 10 }).map((_, i) => (
-              <div
-                key={i}
-                className="card"
-                style={{ height: 360, background: "var(--paper-dim)", border: "none", boxShadow: "none" }}
-              />
-            ))}
+          <div aria-busy="true" aria-label="Loading products">
+            <div className="mp-skeleton mp-skeleton-title" />
+            <div className="mp-skeleton-row">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="mp-skeleton" />
+              ))}
+            </div>
           </div>
         ) : error ? (
-          <div
-            role="alert"
-            style={{
-              textAlign: "center",
-              padding: "48px 20px",
-              background: "#fff",
-              borderRadius: "12px",
-              border: "1px solid var(--paper-line)",
-            }}
-          >
+          <div role="alert" className="mp-empty">
             <p style={{ color: "var(--danger)", fontWeight: 600 }}>
               Couldn't load products: {error}
             </p>
@@ -161,35 +158,44 @@ export default function Home() {
               Try again
             </button>
           </div>
-        ) : visibleProducts.length === 0 ? (
-          <div
-            style={{
-              textAlign: "center",
-              padding: "60px 20px",
-              backgroundColor: "#fff",
-              borderRadius: "12px",
-              border: "1px solid var(--paper-line)",
-            }}
-          >
-            <p style={{ fontSize: "16px", color: "var(--slate)" }}>
-              {urlSearchQuery
-                ? `No products found matching "${urlSearchQuery}".`
-                : "No products are available right now. Please check back soon."}
-            </p>
-            {urlSearchQuery && (
-              <Link to="/" className="btn btn-primary" style={{ marginTop: "12px" }}>
-                Clear search
-              </Link>
-            )}
+        ) : grouped.length === 0 ? (
+          <div className="mp-empty">
+            <p>No products are available right now. Please check back soon.</p>
           </div>
         ) : (
-          <div className="grid" style={gridStyle}>
-            {visibleProducts.map((product, index) => (
-              <ProductCard key={product.id || product._id || index} product={product} />
+          <>
+            <ShopByCategory products={grouped} />
+
+            {deals.length >= 3 && (
+              <ProductRail
+                tone="sand"
+                title="Top deals"
+                subtitle="Biggest savings on electronics right now"
+                to="/products?discount=20"
+              >
+                {deals.map((product, index) => (
+                  <ProductCard key={product.id || product._id || index} product={product} />
+                ))}
+              </ProductRail>
+            )}
+
+            {categoryRails.map((rail, index) => (
+              <ProductRail
+                key={rail.slug}
+                tone={RAIL_TONES[index % RAIL_TONES.length]}
+                title={`Best of ${rail.name}`}
+                to={`/products?category=${rail.slug}`}
+              >
+                {rail.items.map((product, i) => (
+                  <ProductCard key={product.id || product._id || i} product={product} />
+                ))}
+              </ProductRail>
             ))}
-          </div>
+
+            <BrandSpotlight products={grouped} />
+          </>
         )}
-      </section>
+      </div>
 
       <HowItWorks />
       <WhyChooseUs />

@@ -1,0 +1,79 @@
+/* Home page layout: the sections under the banner share one centred column
+   (1400px, 20px side padding), the same edge the banner text uses. */
+
+.mp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+  box-sizing: border-box;
+}
+
+/* ---- search results ---- */
+.mp-results {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+  box-sizing: border-box;
+}
+
+.mp-results-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.mp-results-title {
+  margin: 0;
+  color: var(--ink, #0b1220);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.mp-results-all {
+  color: var(--signal, #2452ff);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---- empty / error ---- */
+.mp-empty {
+  padding: 60px 20px;
+  border: 1px solid var(--paper-line, #e2e5ea);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--slate, #47536b);
+  text-align: center;
+}
+
+/* ---- loading placeholders ---- */
+.mp-skeleton {
+  height: 320px;
+  border-radius: 14px;
+  background: var(--paper-dim, #eceef2);
+}
+.mp-skeleton-title {
+  width: 220px;
+  height: 28px;
+  margin-bottom: 16px;
+}
+.mp-skeleton-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 720px) {
+  .mp-stack { gap: 28px; padding: 24px 12px 48px; }
+  .mp-results { padding: 20px 12px 48px; }
+  .mp-results-title { font-size: 21px; }
+}

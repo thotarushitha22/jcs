@@ -1,6 +1,29 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
-import { Star, MapPin, HelpCircle } from "lucide-react";
+import {
+  Star,
+  MapPin,
+  HelpCircle,
+  ShieldCheck,
+  RotateCcw,
+  Zap,
+  Lock,
+  BadgeCheck,
+  Cpu,
+  MemoryStick,
+  Camera,
+  Monitor,
+  BatteryFull,
+  Tv,
+  Volume2,
+  Plug,
+  Globe,
+  Headphones,
+  Bluetooth,
+  Weight,
+  Layers,
+  Smartphone,
+} from "lucide-react";
 import { fetchProduct, fetchRelatedProducts, fetchProducts } from "../api/products";
 import { buildOptions, groupKey, imageOf } from "../utils/variants";
 import { useCart } from "../context/CartContext";
@@ -9,7 +32,61 @@ import toast from "react-hot-toast";
 import ProductCard from "../components/ProductCard";
 import CustomerReviews from "../components/CustomerReviews";
 import WishlistButton from "../components/WishlistButton";
+import BackButton from "../components/BackButton";
 import "./ProductDetail.css";
+
+const SUPPORT_EMAIL = "tech.support@jcsglobal.in";
+
+/* ---------- helpers ---------- */
+
+// Values such as "N/A" or "Not specified" are treated as "no data" and hidden
+const EMPTY_VALUE = /^(n\/?a|not specified|not available|none|null|undefined|-+|—)$/i;
+const clean = (value) => {
+  if (value === undefined || value === null) return "";
+  const text = String(value).trim();
+  return EMPTY_VALUE.test(text) ? "" : text;
+};
+
+// Cut long text at a word boundary instead of in the middle of a word
+const truncate = (text, max) => {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${(lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trim()}…`;
+};
+
+/* Some descriptions contain a run-together "**Specifications:** - Processor: …
+   - RAM: …" block. Split it into a clean intro paragraph plus label/value pairs. */
+function parseOverview(raw) {
+  const text = String(raw || "").trim();
+  if (!text) return { intro: "", extras: [] };
+
+  const marker = text.match(/\*\*\s*specifications?\s*:?\s*\*\*/i);
+  const intro = (marker ? text.slice(0, marker.index) : text).replace(/\*\*/g, "").trim();
+  const rest = marker ? text.slice(marker.index + marker[0].length) : "";
+
+  const extras = rest
+    .split(/(?:^|\s)-\s+/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((item) => {
+      const colon = item.indexOf(":");
+      if (colon < 1) return null;
+      const label = item.slice(0, colon).trim();
+      const value = clean(item.slice(colon + 1).replace(/\*\*/g, ""));
+      return label.length <= 30 && value ? { label, value } : null;
+    })
+    .filter(Boolean);
+
+  return { intro, extras };
+}
+
+const LABEL_ALIASES = {
+  storage: "storage capacity",
+  display: "screen size",
+  color: "colour",
+  memory: "ram",
+};
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -37,19 +114,22 @@ export default function ProductDetail() {
   });
 
   useEffect(() => {
+    let cancelled = false;
+
+    // Variant links change the id but not the scroll position
+    window.scrollTo({ top: 0 });
+
     setLoading(true);
     setError(null);
     setSiblings([]);
 
     fetchProduct(id)
       .then((data) => {
-        const productData = {
-          ...data,
-          variants: data.variants || {
-            storage: ["128 GB", "256 GB", "512 GB"],
-            colors: ["Midnight Black", "Frost Silver", "Ocean Blue"],
-          },
-        };
+        if (cancelled) return;
+
+        // NOTE: the old code invented variants (128/256/512 GB, "Midnight Black"
+        // ...) for products without any. Only real data is used now.
+        const productData = data;
 
         setProduct(productData);
         setQty(1);
@@ -83,27 +163,38 @@ export default function ProductDetail() {
         if (key) {
           fetchProducts()
             .then((res) => {
+              if (cancelled) return;
               const list = Array.isArray(res) ? res : res?.products || [];
               setSiblings(list.filter((p) => groupKey(p) === key));
             })
-            .catch(() => setSiblings([]));
+            .catch(() => {
+              if (!cancelled) setSiblings([]);
+            });
         }
       })
       .catch((err) => {
-        setError(err.message);
+        if (!cancelled) setError(err.message);
       })
       .finally(() => {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       });
 
     fetchRelatedProducts(id)
       .then((data) => {
-        setRelated(data);
+        if (!cancelled) setRelated(data);
       })
       .catch(() => {
-        setRelated([]);
+        if (!cancelled) setRelated([]);
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
+
+  useEffect(() => {
+    if (product?.title) document.title = `${product.title} | JCS Global`;
+  }, [product]);
 
   if (loading) {
     return (
@@ -118,7 +209,7 @@ export default function ProductDetail() {
       <div className="page container pd-loading">
         <p>
           That listing is not available anymore.{" "}
-          <Link to="/">Back to browse</Link>
+          <Link to="/products">Back to browse</Link>
         </p>
       </div>
     );
@@ -131,6 +222,7 @@ export default function ProductDetail() {
       product.originalPrice ||
       0
   );
+  const discountPct = mrp > price && price > 0 ? Math.round((1 - price / mrp) * 100) : 0;
 
   const rawGallery = (() => {
     if (Array.isArray(product.images) && product.images.length > 0) {
@@ -145,6 +237,15 @@ export default function ProductDetail() {
 
   const options = siblings.length > 1 ? buildOptions(siblings, product) : null;
   const pid = (p) => p.id || p._id;
+
+  // Zoom follows the cursor, so every corner of the photo can be inspected
+  const handleZoomMove = (event) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - box.left) / box.width) * 100;
+    const y = ((event.clientY - box.top) / box.height) * 100;
+    event.currentTarget.style.setProperty("--zx", `${x}%`);
+    event.currentTarget.style.setProperty("--zy", `${y}%`);
+  };
 
   const handleAdd = () => {
     if (outOfStock) return;
@@ -201,10 +302,20 @@ export default function ProductDetail() {
     }
   };
 
-  const prodOverview = product.overview || product.description || product.details || product.about;
-  const prodColour = product.colour || product.color;
-  const prodStorage = product.storage || product.storageCapacity || product.gb;
-  const prodRam = product.ram || product.memory;
+  /* ---------- product data (only real values; "N/A" is dropped) ---------- */
+
+  const categoryName = clean(
+    typeof product.category === "object" ? product.category?.name : product.category
+  );
+  const rawOverview = product.overview || product.description || product.details || product.about;
+  const { intro: overviewIntro, extras: overviewExtras } = parseOverview(rawOverview);
+
+  const extra = (label) =>
+    overviewExtras.find((item) => item.label.toLowerCase() === label)?.value || "";
+
+  const prodColour = clean(product.colour || product.color);
+  const prodStorage = clean(product.storage || product.storageCapacity || product.gb);
+  const prodRam = clean(product.ram || product.memory);
 
   const variantStorage =
     product.variants?.storage ||
@@ -217,52 +328,112 @@ export default function ProductDetail() {
     product.variants?.colorOptions ||
     (Array.isArray(product.colour) ? product.colour : product.colour ? [product.colour] : []);
 
-  const categoryLower = String(product.category?.name || product.category || "").toLowerCase();
+  // ----- specifications grid: real fields first, then pairs found in the description
+  const baseSpecs = [
+    ["Brand", product.brand],
+    ["Model", product.model],
+    ["Category", categoryName],
+    ["Colour", prodColour],
+    ["Storage Capacity", prodStorage],
+    ["RAM", prodRam],
+    ["Screen Size", product.screenSize],
+    ["Processor", product.processor],
+    ["Battery", product.battery],
+    ["Weight", product.weight],
+    ["Min. order quantity", product.moq],
+  ]
+    .map(([label, value]) => [label, clean(value)])
+    .filter(([, value]) => value);
+
+  const haveLabels = new Set(baseSpecs.map(([label]) => label.toLowerCase()));
+  const extraSpecs = overviewExtras
+    .filter((item) => {
+      const key = item.label.toLowerCase();
+      return !haveLabels.has(key) && !haveLabels.has(LABEL_ALIASES[key]);
+    })
+    .map((item) => [item.label, item.value]);
+
+  const specs = [...baseSpecs, ...extraSpecs];
+
+  // ----- highlights
+  const typeText = `${categoryName} ${product.title || ""}`.toLowerCase();
+  const isLaptop = /laptop|notebook|macbook/.test(typeText);
+  const isTv = /\btv\b|television/.test(typeText);
+  const isAccessory = /accessor|audio|headphone|earphone|charger/.test(typeText);
 
   const getHighlights = () => {
-    if (categoryLower.includes("laptop") || categoryLower.includes("notebook")) {
-      return [
-        { icon: "⚡", text: `${prodRam || "4GB"} | ${prodStorage || "64GB"}` },
-        { icon: "💻", text: product.processor || "Intel Celeron N4020" },
-        { icon: "📷", text: product.rearCamera || "N/A" },
-        { icon: "📸", text: product.frontCamera || "HD Webcam" },
-        { icon: "📱", text: product.screenSize || "11.6 inch HD" },
-        { icon: "🔋", text: product.battery || "Long-lasting battery" },
-      ];
+    const list = [];
+    const add = (Icon, text) => {
+      const value = clean(text);
+      if (value) list.push({ Icon, text: value });
+    };
+    const ramStorage = [prodRam, prodStorage].filter(Boolean).join(" | ");
+
+    if (isLaptop) {
+      add(MemoryStick, ramStorage);
+      add(Cpu, product.processor);
+      add(Monitor, product.screenSize || extra("display"));
+      add(Zap, extra("graphics"));
+      add(Globe, extra("operating system"));
+      add(Weight, product.weight);
+      add(BatteryFull, product.battery);
+    } else if (isTv) {
+      add(Tv, product.screenSize);
+      add(Volume2, product.audio);
+      add(Plug, product.ports);
+      add(Globe, product.os);
+    } else if (isAccessory) {
+      add(Bluetooth, product.connectivity);
+      add(BatteryFull, product.battery);
+      add(Headphones, product.build);
+    } else {
+      add(MemoryStick, ramStorage);
+      add(Cpu, product.processor);
+      add(Camera, product.rearCamera);
+      add(Camera, product.frontCamera);
+      add(Smartphone, product.screenSize);
+      add(BatteryFull, product.battery);
     }
-    if (categoryLower.includes("tv") || categoryLower.includes("television")) {
-      return [
-        { icon: "📺", text: product.screenSize || "55 inch 4K UHD Display" },
-        { icon: "🔊", text: product.audio || "Dolby Audio & Surround Sound" },
-        { icon: "🔌", text: product.ports || "Multiple HDMI & USB Ports" },
-        { icon: "🌐", text: product.os || "Smart TV OS with Built-in Apps" },
-      ];
-    }
-    if (categoryLower.includes("accessory") || categoryLower.includes("accessories") || categoryLower.includes("audio")) {
-      return [
-        { icon: "🎧", text: product.connectivity || "Wireless Bluetooth Connectivity" },
-        { icon: "🔋", text: product.battery || "Extended Playback Hours" },
-        { icon: "🛡️", text: product.build || "Ergonomic & Durable Design" },
-      ];
-    }
-    return [
-      { icon: "⚡", text: `${prodRam || "4 GB RAM"} | ${prodStorage || "64 GB ROM"}` },
-      { icon: "💻", text: product.processor || "Octa Core Processor" },
-      { icon: "📷", text: product.rearCamera || "50MP + 2MP Rear Camera" },
-      { icon: "📸", text: product.frontCamera || "8MP Front Camera" },
-      { icon: "📱", text: product.screenSize || "6.7 inch display" },
-      { icon: "🔋", text: product.battery || "5000 mAh Battery" },
-    ];
+    return list;
   };
 
-  const dynamicHighlights = getHighlights();
+  const highlights = getHighlights();
+
+  // ----- variants: only shown when there is a real choice (2+ options)
+  const siblingStorageChoice = options && options.storage.length > 1;
+  const siblingColourChoice = options && options.colour.length > 1;
+
+  const warrantyText =
+    clean(product.warranty) ||
+    (extra("warranty") ? `Warranty: ${extra("warranty")}.` : "") ||
+    "Covered by the manufacturer's warranty. Contact our support team for terms specific to this product.";
+
+  const quickSpecs = [
+    ["Brand", product.brand],
+    ["Model", product.model],
+    ["Category", categoryName],
+    ["Storage", prodStorage],
+    ["RAM", prodRam],
+    ["Colour", prodColour],
+    ["Min. order", product.moq],
+  ].filter(([, value]) => clean(value));
+
+  const summary = overviewIntro ? truncate(overviewIntro, 260) : "";
 
   return (
     <main className="page pd">
 
-      <Link to="/" className="pd-back">
-        ← Back to browse
-      </Link>
+      {/* Back button + breadcrumb */}
+      <div className="pd-topbar">
+        <BackButton fallback="/products" label="Back" />
+        <div className="pd-crumbs" role="navigation" aria-label="Breadcrumb">
+          <Link to="/">Home</Link>
+          <span aria-hidden="true">/</span>
+          <Link to="/products">Products</Link>
+          <span aria-hidden="true">/</span>
+          <span className="pd-crumb-current">{product.title}</span>
+        </div>
+      </div>
 
       <div className="pd-grid">
 
@@ -270,7 +441,7 @@ export default function ProductDetail() {
             PRODUCT IMAGE GALLERY (Left Side)
         ===================================== */}
         <section className="pd-gallery">
-          <div className="pd-image">
+          <div className="pd-image" onMouseMove={handleZoomMove}>
             {gallery[activeImage] ? (
               <img src={gallery[activeImage]} alt={product.title} />
             ) : (
@@ -328,9 +499,12 @@ export default function ProductDetail() {
           )}
 
           <div className="pd-price-row">
-            <span className="mono pd-price">₹{price.toLocaleString("en-IN")}</span>
-            {mrp > 0 && (
-              <span className="mono pd-mrp">₹{mrp.toLocaleString("en-IN")}</span>
+            <span className="pd-price">₹{price.toLocaleString("en-IN")}</span>
+            {mrp > price && (
+              <>
+                <span className="pd-mrp">₹{mrp.toLocaleString("en-IN")}</span>
+                <span className="pd-discount">{discountPct}% off</span>
+              </>
             )}
             <span className="pd-per">per unit, excl. GST</span>
           </div>
@@ -387,9 +561,10 @@ export default function ProductDetail() {
                 <MapPin size={17} />
                 <input
                   className="pd-pin-input"
+                  aria-label="Delivery pincode"
                   onKeyDown={(event) => { if (event.key === "Enter") checkDelivery(event); }}
                   inputMode="numeric"
-                  placeholder="Enter delivery pincode"
+                  placeholder="Delivery pincode"
                   value={pincode}
                   maxLength={6}
                   onChange={(event) => {
@@ -404,49 +579,51 @@ export default function ProductDetail() {
               </div>
 
               {deliveryStatus === "ok" && (
-                <p className="pd-delivery-ok">Deliverable to {pincode}. Dispatch within 24 hours.</p>
+                <p className="pd-delivery-ok" role="status">Deliverable to {pincode}. Dispatch within 24 hours.</p>
               )}
               {deliveryStatus === "unavailable" && (
-                <p className="pd-delivery-bad">Enter a valid 6-digit Indian pincode.</p>
+                <p className="pd-delivery-bad" role="status">Enter a valid 6-digit Indian pincode.</p>
               )}
 
-              {/* VARIANTS */}
-              {options && (options.storage.length > 0 || options.colour.length > 0) ? (
-                <div className="pd-variants">
-                  {options.storage.length > 0 && (
-                    <div className="pd-variant-group">
-                      <span className="pd-variant-label">Storage Capacity</span>
-                      <div className="pd-variant-options">
-                        {options.storage.map((o) => (
-                          <Link key={o.key} to={`/product/${pid(o.product)}`} className={`pd-variant-chip ${o.active ? "pd-variant-chip-active" : ""}`}>
-                            {o.label}
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {options.colour.length > 0 && (
-                    <div className="pd-variant-group">
-                      <span className="pd-variant-label">Colour Options</span>
-                      <div className="pd-variant-options">
-                        {options.colour.map((o) => (
-                          <Link key={o.key} to={`/product/${pid(o.product)}`} className={`pd-color-card ${o.active ? "pd-color-card-active" : ""}`} title={o.label}>
-                            {imageOf(o.product) && <img src={imageOf(o.product)} alt={o.label} />}
-                            <span>{o.label}</span>
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                (variantStorage.length > 0 || variantColors.length > 0) && (
+              {/* VARIANTS: shown only when the buyer really has a choice */}
+              {options ? (
+                (siblingStorageChoice || siblingColourChoice) && (
                   <div className="pd-variants">
-                    {variantStorage.length > 0 && (
+                    {siblingStorageChoice && (
+                      <div className="pd-variant-group">
+                        <span className="pd-variant-label">Storage Capacity</span>
+                        <div className="pd-variant-options">
+                          {options.storage.map((o) => (
+                            <Link key={o.key} to={`/product/${pid(o.product)}`} className={`pd-variant-chip ${o.active ? "pd-variant-chip-active" : ""}`}>
+                              {o.label}
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {siblingColourChoice && (
+                      <div className="pd-variant-group">
+                        <span className="pd-variant-label">Colour Options</span>
+                        <div className="pd-variant-options">
+                          {options.colour.map((o) => (
+                            <Link key={o.key} to={`/product/${pid(o.product)}`} className={`pd-color-card ${o.active ? "pd-color-card-active" : ""}`} title={o.label}>
+                              {imageOf(o.product) && <img src={imageOf(o.product)} alt={o.label} />}
+                              <span>{o.label}</span>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )
+              ) : (
+                (variantStorage.length > 1 || variantColors.length > 1) && (
+                  <div className="pd-variants">
+                    {variantStorage.length > 1 && (
                       <VariantGroup label="Storage Capacity" options={variantStorage} group="storage" selected={selected} onSelect={selectVariant} />
                     )}
-                    {variantColors.length > 0 && (
+                    {variantColors.length > 1 && (
                       <VariantGroup label="Colour Options" options={variantColors} group="colors" selected={selected} onSelect={selectVariant} />
                     )}
                   </div>
@@ -455,50 +632,29 @@ export default function ProductDetail() {
             </div>
 
             <div className="pd-buy-right">
-              {(() => {
-                const categoryName = typeof product.category === "object" ? product.category?.name : product.category;
-                const quickSpecs = [
-                  ["Brand", product.brand],
-                  ["Model", product.model],
-                  ["Category", categoryName],
-                  ["Storage", prodStorage],
-                  ["RAM", prodRam],
-                  ["Colour", prodColour],
-                  ["Min. order", product.moq],
-                ].filter(([, value]) => value);
-
-                const summary = prodOverview
-                  ? String(prodOverview).length > 260
-                    ? `${String(prodOverview).slice(0, 260).trim()}…`
-                    : String(prodOverview)
-                  : "";
-
-                if (!summary && quickSpecs.length === 0) return null;
-
-                return (
-                  <div className="pd-quick">
-                    {summary && (
-                      <>
-                        <h3>About this product</h3>
-                        <p className="pd-quick-text">{summary}</p>
-                      </>
-                    )}
-                    {quickSpecs.length > 0 && (
-                      <>
-                        <h3>Quick specs</h3>
-                        <div className="pd-quick-grid">
-                          {quickSpecs.map(([label, value]) => (
-                            <div className="pd-quick-item" key={label}>
-                              <span>{label}</span>
-                              <b>{String(value)}</b>
-                            </div>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                );
-              })()}
+              {(summary || quickSpecs.length > 0) && (
+                <div className="pd-quick">
+                  {summary && (
+                    <>
+                      <h3>About this product</h3>
+                      <p className="pd-quick-text">{summary}</p>
+                    </>
+                  )}
+                  {quickSpecs.length > 0 && (
+                    <>
+                      <h3>Quick specs</h3>
+                      <div className="pd-quick-grid">
+                        {quickSpecs.map(([label, value]) => (
+                          <div className="pd-quick-item" key={label}>
+                            <span>{label}</span>
+                            <b>{String(value)}</b>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
           </div>
@@ -506,35 +662,35 @@ export default function ProductDetail() {
           {/* TRUST BOXES */}
           <div className="pd-trust">
             <div className="pd-trust-item">
-              <span>🛡️</span>
+              <span className="pd-trust-icon"><ShieldCheck size={20} /></span>
               <div>
                 <strong>1 Year Warranty</strong>
                 <p>Manufacturer assured</p>
               </div>
             </div>
             <div className="pd-trust-item">
-              <span>🔄</span>
+              <span className="pd-trust-icon"><RotateCcw size={20} /></span>
               <div>
                 <strong>Easy Returns</strong>
                 <p>7-day policy</p>
               </div>
             </div>
             <div className="pd-trust-item">
-              <span>⚡</span>
+              <span className="pd-trust-icon"><Zap size={20} /></span>
               <div>
                 <strong>Fast Dispatch</strong>
                 <p>Ships within 24 hrs</p>
               </div>
             </div>
             <div className="pd-trust-item">
-              <span>🔒</span>
+              <span className="pd-trust-icon"><Lock size={20} /></span>
               <div>
                 <strong>Secure Payment</strong>
                 <p>Protected at checkout</p>
               </div>
             </div>
             <div className="pd-trust-item pd-trust-wide">
-              <span>✅</span>
+              <span className="pd-trust-icon pd-trust-icon-green"><BadgeCheck size={20} /></span>
               <div>
                 <strong>GST-verified orders</strong>
                 <p>Orders are verified against your GST profile before dispatch</p>
@@ -542,63 +698,53 @@ export default function ProductDetail() {
             </div>
           </div>
 
-          <p className="pd-note">
-            Payment is secured at checkout. Orders are verified against your GST profile before dispatch.
-          </p>
-
         </section>
       </div>
 
-      {/* DYNAMIC PRODUCT HIGHLIGHTS */}
-      <section className="pd-section">
-        <h2>Product highlights</h2>
-        <div className="pd-highlights-list">
-          {dynamicHighlights.map((highlight, index) => (
-            <div key={index} className="pd-highlights-row">
-              <span className="pd-highlight-icon">{highlight.icon}</span>
-              <span>{highlight.text}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* PRODUCT HIGHLIGHTS (only real data, no "N/A" rows) */}
+      {highlights.length > 0 && (
+        <section className="pd-section">
+          <h2>Product highlights</h2>
+          <div className="pd-highlights-list">
+            {highlights.map(({ Icon, text }, index) => (
+              <div key={index} className="pd-highlights-row">
+                <span className="pd-highlight-icon"><Icon size={18} /></span>
+                <span>{text}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* OVERVIEW / DESCRIPTION */}
-      <section className="pd-section">
-        <h2>Overview / Description</h2>
-        <p className="pd-overview">
-          {prodOverview || "Engineered for optimal reliability and peak performance, this premium model features durable building architecture and high fidelity output designed for everyday enterprise and consumer workflows."}
-        </p>
-      </section>
+      {overviewIntro && (
+        <section className="pd-section">
+          <h2>Overview / Description</h2>
+          <p className="pd-overview">{overviewIntro}</p>
+        </section>
+      )}
 
       {/* SPECIFICATIONS */}
-      <section className="pd-section">
-        <h2>Specifications</h2>
-        <div className="pd-spec-grid">
-          {product.title && <div className="pd-spec-item"><strong>Product Title:</strong> {product.title}</div>}
-          {product.brand && <div className="pd-spec-item"><strong>Brand:</strong> {product.brand}</div>}
-          {product.category && <div className="pd-spec-item"><strong>Category:</strong> {product.category}</div>}
-          {prodColour && <div className="pd-spec-item"><strong>Colour:</strong> {prodColour}</div>}
-          {prodStorage && <div className="pd-spec-item"><strong>Storage Capacity:</strong> {prodStorage}</div>}
-          {prodRam && <div className="pd-spec-item"><strong>RAM:</strong> {prodRam}</div>}
-          {product.screenSize && <div className="pd-spec-item"><strong>Screen Size:</strong> {product.screenSize}</div>}
-          {product.processor && <div className="pd-spec-item"><strong>Processor:</strong> {product.processor}</div>}
-          {product.battery && <div className="pd-spec-item"><strong>Battery:</strong> {product.battery}</div>}
-          {product.weight && <div className="pd-spec-item"><strong>Weight:</strong> {product.weight}</div>}
-          {price > 0 && <div className="pd-spec-item"><strong>Price:</strong> ₹{price.toLocaleString("en-IN")}</div>}
-          {mrp > 0 && <div className="pd-spec-item"><strong>MRP:</strong> ₹{mrp.toLocaleString("en-IN")}</div>}
-          {product.stock !== undefined && <div className="pd-spec-item"><strong>Stock:</strong> {product.stock}</div>}
-          {product.moq && <div className="pd-spec-item"><strong>MOQ:</strong> {product.moq}</div>}
-        </div>
-      </section>
+      {specs.length > 0 && (
+        <section className="pd-section">
+          <h2>Specifications</h2>
+          <div className="pd-spec-grid">
+            {specs.map(([label, value]) => (
+              <div className="pd-spec-item" key={label}>
+                <strong>{label}:</strong> {value}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* WARRANTY AND SUPPORT */}
       <section className="pd-section">
         <h2>Warranty and support</h2>
+        <p className="pd-overview">{warrantyText}</p>
         <p className="pd-overview">
-          {product.warranty || "1 Year Manufacturer Warranty covering device hardware defects, functional malfunctions, and standard factory faults. Physical or liquid damages are excluded."}
-        </p>
-        <p className="pd-overview">
-          For technical assistance or authorized service center routing, contact support at <a href="mailto:support@example.com" className="pd-link">support@example.com</a>.
+          For technical assistance or authorised service centre routing, contact support at{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="pd-link">{SUPPORT_EMAIL}</a>.
         </p>
       </section>
 
@@ -608,7 +754,7 @@ export default function ProductDetail() {
           <h2>Related products</h2>
           <div className="grid">
             {related.map((relatedProduct) => (
-              <ProductCard key={relatedProduct.id} product={relatedProduct} />
+              <ProductCard key={relatedProduct.id || relatedProduct._id} product={relatedProduct} />
             ))}
           </div>
         </section>

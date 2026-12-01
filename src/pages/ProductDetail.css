@@ -1,5 +1,5 @@
 /* ===================================
-   PRODUCT DETAIL - TRADIO STYLE
+   PRODUCT DETAIL
 =================================== */
 
 .pd {
@@ -7,7 +7,9 @@
   max-width: 1850px;
   margin: 0 auto;
   padding: 15px 40px 30px;
-  overflow-x: hidden; /* 🚨 PREVENTS HORIZONTAL SCROLL ON ALL SCREENS */
+  /* "clip" stops sideways scrolling WITHOUT turning .pd into a scroll
+     container. The old "overflow-x: hidden" silently broke the sticky gallery. */
+  overflow-x: clip;
 }
 
 /* Loading */
@@ -20,18 +22,39 @@
   font-size: 18px;
 }
 
-/* Back */
-.pd-back {
-  display: inline-block;
-  margin-bottom: 12px;
-  color: var(--slate);
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
+/* ---- back button + breadcrumb ---- */
+.pd-topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  min-width: 0;
 }
 
-.pd-back:hover {
+.pd-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--slate-light);
+  font-size: 14px;
+}
+
+.pd-crumbs a {
+  color: var(--slate);
+  white-space: nowrap;
+}
+
+.pd-crumbs a:hover {
   color: var(--signal);
+}
+
+.pd-crumb-current {
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ===================================
@@ -55,14 +78,16 @@
   flex-direction: column;
   gap: 12px;
   position: sticky;
-  top: 96px;
+  top: calc(var(--header-h, 96px) + 16px);
   align-self: start;
 }
 
+/* Sized so the photo AND its thumbnails fit on one screen */
 .pd-image {
+  --zx: 50%;
+  --zy: 50%;
   width: 100%;
-  height: 700px;
-  min-height: calc(100vh - 200px);
+  height: clamp(360px, calc(100vh - 300px), 640px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -78,12 +103,13 @@
   height: 90%;
   object-fit: contain;
   display: block;
-  transition: transform 0.4s ease-in-out;
-  transform-origin: center center;
+  transition: transform 0.25s ease-out;
+  /* the zoom follows the mouse (set in ProductDetail.jsx) */
+  transform-origin: var(--zx) var(--zy);
 }
 
 .pd-image:hover img {
-  transform: scale(1.5); 
+  transform: scale(1.8);
 }
 
 .pd-no-image {
@@ -95,7 +121,7 @@
 .pd-thumbs {
   display: flex;
   gap: 12px;
-  padding-left: 2px;
+  padding: 2px;
   overflow-x: auto;
 }
 
@@ -127,7 +153,7 @@
 .pd-thumb-active {
   opacity: 1;
   border: 2px solid var(--signal);
-  box-shadow: 0 0 0 2px rgba(45, 91, 210, 0.2);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
 }
 
 /* ===================================
@@ -140,6 +166,7 @@
   flex-direction: column;
   gap: 4px;
   padding-top: 0;
+  height: 100%; /* Added to help layout */
 }
 
 .pd-title-row {
@@ -163,6 +190,7 @@
   font-size: 38px;
   font-weight: 700;
   line-height: 1.15;
+  text-wrap: balance;
 }
 
 /* Rating */
@@ -184,23 +212,37 @@
 
 .pd-price-row {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px 12px;
   margin: 2px 0;
 }
 
 .pd-price {
   color: var(--ink);
+  font-family: var(--font-body);
   font-size: 40px;
-  font-weight: 750;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .pd-mrp {
   color: #8994a5;
-  font-size: 17px;
+  font-family: var(--font-body);
+  font-size: 18px;
   text-decoration: line-through;
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-discount {
+  padding: 3px 9px;
+  color: var(--verified);
+  background: var(--verified-tint);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .pd-per {
@@ -329,6 +371,14 @@
   border-radius: 8px;
 }
 
+.pd .btn-primary {
+  background: var(--signal);
+  color: #ffffff;
+}
+.pd .btn-primary:hover {
+  background: var(--signal-dark, #1636b8);
+}
+
 /* ===================================
    PINCODE
 =================================== */
@@ -362,6 +412,11 @@
   outline: none;
 }
 
+.pd-delivery:focus-within {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-tint, #eaefff);
+}
+
 .pd-delivery .btn {
   height: 36px;
   min-width: 76px;
@@ -370,15 +425,15 @@
 }
 
 .pd-delivery-ok {
-  margin: 2px 0;
+  margin: 4px 0 0;
   color: var(--verified);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .pd-delivery-bad {
-  margin: 2px 0;
+  margin: 4px 0 0;
   color: var(--danger);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 /* ===================================
@@ -389,7 +444,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin: 10px 0 4px;
+  margin: 14px 0 4px;
   width: 100%;
   clear: both;
 }
@@ -413,6 +468,8 @@
 }
 
 .pd-variant-chip {
+  display: inline-flex;
+  align-items: center;
   min-height: 38px;
   padding: 6px 16px;
   font-size: 14px;
@@ -436,7 +493,7 @@
   background: var(--signal);
   border-color: var(--signal);
   font-weight: 650;
-  box-shadow: 0 3px 8px rgba(45, 91, 210, 0.18);
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.18);
 }
 
 .pd-color-card {
@@ -461,19 +518,7 @@
 
 .pd-color-card-active {
   border-color: var(--signal);
-  box-shadow: 0 0 0 2px rgba(45, 91, 210, 0.2);
-}
-
-/* ===================================
-   NOTE
-=================================== */
-
-.pd-note {
-  max-width: 760px;
-  margin-top: 12px;
-  color: #778397;
-  font-size: 12px;
-  line-height: 1.4;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
 }
 
 /* ===================================
@@ -489,6 +534,175 @@
   border-radius: 8px;
   font-size: 13px;
   line-height: 1.4;
+}
+
+/* ===================================
+   BUY ROW: FIXED LAYOUT (No empty space)
+=================================== */
+
+.pd-top-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.pd-top-row .pd-specs,
+.pd-top-row .pd-qty {
+  margin: 0;
+}
+
+.pd-buy-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 8px 40px;
+  width: 100%;
+  align-items: start; /* Stops the columns from stretching each other */
+}
+
+.pd-buy-left,
+.pd-buy-right {
+  min-width: 0;
+  display: flex;            
+  flex-direction: column;   
+  justify-content: flex-start; 
+  height: fit-content; /* Forces the column to only be as tall as its content */
+}
+
+.pd-buy-left .pd-variants {
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pd-buy-right .pd-quick {
+  max-width: none;
+  margin-top: 0;
+  padding: 16px 18px;
+  background: #ffffff;
+  border: 1px solid var(--paper-line);
+  border-radius: 10px;
+  box-sizing: border-box;
+  align-self: flex-start; 
+  width: 100%;
+  flex-grow: 0; /* Stops the box from growing into empty space */
+  height: fit-content; /* Shrinks the box to fit the specs perfectly */
+}
+
+.pd-info .pd-quick h3 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.pd-info .pd-quick-text {
+  margin: 0 0 16px;
+  color: var(--slate);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.pd-info .pd-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-content: start; /* Prevents the grid from stretching vertically */
+}
+
+.pd-info .pd-quick-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.pd-info .pd-quick-item span {
+  color: var(--slate-light);
+  font-size: 12px;
+}
+
+.pd-info .pd-quick-item b {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+/* ===================================
+   TRUST BOXES
+=================================== */
+
+.pd-trust {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px solid var(--paper-line);
+  border-radius: 12px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.pd-trust-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.pd-trust-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  color: var(--signal);
+  background: var(--signal-tint, #eaefff);
+  border-radius: 10px;
+}
+
+.pd-trust-icon-green {
+  color: var(--verified);
+  background: var(--verified-tint);
+}
+
+.pd-trust-item strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.pd-trust-item p {
+  margin: 2px 0 0;
+  color: var(--slate-light);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.pd-trust-wide {
+  grid-column: 1 / -1;
+}
+
+.pd-wishlist-overlay {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+}
+
+.pd-wishlist-overlay .wl-btn {
+  width: 46px;
+  height: 46px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 8px rgba(11, 18, 32, 0.18);
 }
 
 /* ===================================
@@ -528,10 +742,7 @@
   font-size: 13px;
 }
 
-/* ===================================
-   PRODUCT HIGHLIGHTS
-=================================== */
-
+/* Product highlights */
 .pd-highlights-list {
   display: flex;
   flex-wrap: wrap;
@@ -543,35 +754,30 @@
 .pd-highlights-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding: 10px 14px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   width: fit-content;
   min-width: 150px;
-  max-width: 240px;
+  max-width: 280px;
   box-sizing: border-box;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
   color: var(--ink);
 }
 
 .pd-highlights-row .pd-highlight-icon {
-  font-size: 17px;
-  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
   flex-shrink: 0;
+  color: var(--signal);
 }
 
-/* ===================================
-   SPECIFICATIONS GRID
-=================================== */
-
+/* Specifications grid */
 .pd-spec-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -616,327 +822,131 @@
 }
 
 /* ===================================
-   PERFECT GRID
-=================================== */
-
-.pd-top-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-.pd-top-row .pd-specs,
-.pd-top-row .pd-qty {
-  margin: 0;
-}
-
-.pd-buy-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  align-items: start;
-  gap: 8px 40px;
-  width: 100%;
-}
-.pd-buy-left,
-.pd-buy-right {
-  min-width: 0;
-}
-
-.pd-buy-left .pd-variants {
-  flex-direction: column;
-  gap: 10px;
-}
-
-.pd-buy-right .pd-quick {
-  max-width: none;
-  margin-top: 0;
-  padding: 16px 18px;
-  background: #ffffff;
-  border: 1px solid var(--paper-line);
-  border-radius: 10px;
-  box-sizing: border-box;
-}
-
-.pd-info .pd-quick h3 {
-  margin: 0 0 8px;
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.pd-info .pd-quick-text {
-  margin: 0 0 16px;
-  color: var(--slate);
-  font-size: 14px;
-  line-height: 1.65;
-}
-
-.pd-info .pd-quick-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.pd-info .pd-quick-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 9px 12px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-}
-
-.pd-info .pd-quick-item span {
-  color: var(--slate-light);
-  font-size: 12px;
-}
-
-.pd-info .pd-quick-item b {
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.pd-trust {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 16px;
-  padding: 14px;
-  background: #ffffff;
-  border: 1px solid var(--paper-line);
-  border-radius: 12px;
-  box-sizing: border-box;
-}
-
-.pd-trust-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-}
-
-.pd-trust-item > span {
-  font-size: 22px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.pd-trust-item strong {
-  display: block;
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.pd-trust-item p {
-  margin: 2px 0 0;
-  color: var(--slate-light);
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.pd-trust-wide {
-  grid-column: 1 / -1;
-}
-
-.pd-wishlist-overlay {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  z-index: 2;
-}
-
-.pd-wishlist-overlay .wl-btn {
-  width: 46px;
-  height: 46px;
-  background: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 2px 8px rgba(11, 18, 32, 0.18);
-}
-
-/* ===================================
-   RESPONSIVE FIXES
+   RESPONSIVE
 =================================== */
 
 @media (max-width: 1250px) {
   .pd { padding: 20px 28px 50px; }
-  .pd-grid { grid-template-columns: minmax(400px, 1fr) minmax(400px, 1fr); gap: 30px; }
-  .pd-image { height: 500px; min-height: 500px; }
+  .pd-grid { grid-template-columns: 1fr 1fr; gap: 30px; }
 }
 
 @media (max-width: 1000px) {
-  .pd-buy-row { grid-template-columns: 1fr; }
-  .pd-buy-right { margin-top: 20px; }
-}
-
-/* 🚨 TABLET & MOBILE FIX */
-@media (max-width: 900px) {
   .pd-grid { grid-template-columns: 1fr; gap: 24px; }
   .pd-gallery { position: static; }
-  
-  /* Fix Image Container */
-  .pd-image { height: auto; max-height: 500px; min-height: 300px; width: 100%; }
-  .pd-image img { width: 100%; height: 100%; max-height: 500px; object-fit: contain; }
-  
-  .pd-trust { grid-template-columns: 1fr; }
-}
-
-/* 🚨 PHONE SPECIFIC FIX */
-@media (max-width: 650px) {
-  .pd { 
-    padding: 15px 14px 40px; 
-    overflow-x: hidden; /* Force hide horizontal scroll */
-  }
-
-  .pd-grid {
-    gap: 16px;
-  }
-  
-  /* Fix Image Container */
-  .pd-image { height: auto; max-height: 350px; min-height: 250px; }
-  .pd-image img { width: 100%; height: 100%; max-height: 350px; object-fit: contain; transform: none !important; }
-  .pd-image:hover img { transform: none !important; }
-
-  /* Typography scaling */
-  .pd-title { font-size: 24px; line-height: 1.2; }
-  .pd-price { font-size: 28px; }
-  .pd-mrp { font-size: 15px; }
-  .pd-per { font-size: 12px; }
-  .pd-ids { font-size: 12px; word-break: break-all; }
-  
-  /* Stack buttons */
-  .pd-cta-row { flex-direction: column; gap: 12px; }
-  .pd-cta { width: 100%; max-width: 100%; }
-
-  /* Fix layout grids */
-  .pd-spec-grid { grid-template-columns: 1fr; }
-  .pd-highlights-row { width: 100%; max-width: 100%; }
-  .pd-info .pd-quick-grid { grid-template-columns: 1fr; }
-  
-  /* Pincode Row */
-  .pd-delivery { flex-wrap: wrap; height: auto; padding: 8px; }
-  .pd-delivery input { min-height: 36px; }
-  
-  /* Side padding for sections to prevent cutoff */
-  .pd-section { padding: 18px 0; }
-  .pd-overview { font-size: 14px; }
-}
-/* ===================================
-   RESPONSIVE FIXES (STRICT)
-=================================== */
-
-@media (max-width: 1250px) {
-  .pd { padding: 20px 28px 50px; }
-  /* Remove minmax forcing 400px, use 1fr */
-  .pd-grid { grid-template-columns: 1fr 1fr; gap: 30px; }
-  .pd-image { height: 500px; min-height: 500px; }
-}
-
-@media (max-width: 1000px) {
-  .pd-grid { grid-template-columns: 1fr; gap: 24px; }
+  .pd-image { height: clamp(260px, 60vw, 460px); }
   .pd-buy-row { grid-template-columns: 1fr; }
   .pd-buy-right { margin-top: 20px; }
-}
-
-/* 🚨 MOBILE FIX */
-@media (max-width: 900px) {
-  .pd-grid { 
-    display: flex; 
-    flex-direction: column; 
-    gap: 24px; 
-  }
-  .pd-gallery { position: static; width: 100%; }
-  
-  .pd-image { 
-    height: auto; 
-    max-height: 400px; 
-    min-height: 250px; 
-    width: 100%; 
-  }
-  .pd-image img { 
-    width: 100%; 
-    height: 100%; 
-    max-height: 400px; 
-    object-fit: contain; 
-    transform: none !important;
-  }
-  .pd-image:hover img { transform: none !important; }
-  
   .pd-trust { grid-template-columns: 1fr; }
 }
 
-/* 🚨 PHONE SPECIFIC FIX */
+@media (hover: none) {
+  .pd-image { cursor: default; }
+  .pd-image:hover img { transform: none; }
+}
+
 @media (max-width: 650px) {
-  /* Force the main wrapper to never overflow the screen */
-  .pd { 
-    padding: 15px 14px 40px; 
-    width: 100%;
+  .pd {
+    padding: 15px 14px 40px;
     max-width: 100vw;
     box-sizing: border-box;
-    overflow-x: hidden; 
   }
 
-  /* Force info section to wrap properly */
-  .pd-info {
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
+  .pd-grid { gap: 16px; }
+  .pd-info { max-width: 100%; box-sizing: border-box; }
+  .pd-image { height: clamp(220px, 70vw, 320px); }
 
-  /* Fix image bounds */
-  .pd-image { max-height: 300px; min-height: 200px; }
-
-  /* Force text to wrap and not push width */
-  .pd-title { 
-    font-size: 22px; 
-    line-height: 1.3; 
-    word-wrap: break-word;
+  .pd-title {
+    font-size: 22px;
+    line-height: 1.3;
     overflow-wrap: break-word;
   }
-  .pd-price { font-size: 26px; }
-  .pd-mrp { font-size: 14px; }
-  .pd-per { font-size: 12px; display: block; width: 100%; margin-top: 4px; }
-  
-  /* 🚨 CRITICAL: Force rows to wrap instead of pushing right */
-  .pd-top-row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-  }
-  
-  .pd-specs {
-    width: 100%;
-    justify-content: space-between;
-  }
+  .pd-price { font-size: 28px; }
+  .pd-mrp { font-size: 15px; }
+  .pd-per { display: block; width: 100%; font-size: 12px; }
+  .pd-ids { font-size: 12px; word-break: break-all; }
 
-  .pd-qty {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  
+  .pd-top-row { flex-direction: column; align-items: stretch; gap: 12px; }
+  .pd-specs { width: 100%; justify-content: space-between; }
+  .pd-qty { width: 100%; display: flex; align-items: center; justify-content: space-between; }
   .pd-qty label { margin-bottom: 0; }
 
-  /* Stack buttons */
-  .pd-cta-row { flex-direction: column; gap: 10px; width: 100%; }
+  .pd-cta-row { flex-direction: column; gap: 10px; }
   .pd-cta { width: 100%; max-width: 100%; }
 
-  /* Fix grids to 1 column so they don't overflow */
   .pd-spec-grid { grid-template-columns: 1fr; }
   .pd-highlights-row { width: 100%; max-width: 100%; }
   .pd-info .pd-quick-grid { grid-template-columns: 1fr; }
-  
-  /* Fix pincode row */
-  .pd-delivery { flex-wrap: wrap; height: auto; padding: 8px; width: 100%; box-sizing: border-box; }
+
+  .pd-delivery { flex-wrap: wrap; height: auto; padding: 8px; box-sizing: border-box; }
   .pd-delivery input { min-height: 36px; width: 100%; margin-bottom: 8px; }
   .pd-delivery .btn { width: 100%; margin-left: 0 !important; }
-  
-  /* Side padding for sections to prevent cutoff */
-  .pd-section { padding: 18px 0; width: 100%; box-sizing: border-box; }
-  .pd-overview { font-size: 14px; word-break: break-word; }
+
+  .pd-section { padding: 18px 0; box-sizing: border-box; }
+  .pd-overview { font-size: 14px; overflow-wrap: break-word; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pd-image img,
+  .pd-thumb,
+  .pd-variant-chip { transition: none; }
+}
+
+/* ===================================
+   NUCLEAR FIX FOR REVIEWS HEADER
+   Removes the global dark blue background completely
+=================================== */
+
+.pd-section header,
+.pd-section nav,
+.pd-section .cr-header,
+.pd-section .customer-reviews-header,
+.pd-section .reviews-header,
+.pd-section section > header,
+.pd-section > div > header {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid #e2e5ea !important; 
+  box-shadow: none !important;
+  padding: 12px 0 !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+}
+
+.pd-section header h2,
+.pd-section header h3,
+.pd-section nav h2,
+.pd-section .cr-header h2,
+.pd-section .customer-reviews-header h2,
+.pd-section .reviews-header h2,
+.pd-section section > header h2 {
+  color: #0b1220 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  display: inline-block !important;
+}
+
+.pd-section header button,
+.pd-section nav button,
+.pd-section .cr-header button,
+.pd-section .customer-reviews-header button,
+.pd-section .reviews-header button,
+.pd-section section > header button {
+  background-color: #2452ff !important; 
+  color: #ffffff !important;            
+  border: none !important;
+  padding: 8px 16px !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+
+.pd-section header button:hover,
+.pd-section .cr-header button:hover {
+  background-color: #1636b8 !important; 
 }

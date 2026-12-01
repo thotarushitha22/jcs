@@ -1,0 +1,77 @@
+/* Plain div (not <nav>) on purpose: some stylesheet colours bare nav/header
+   elements navy, which would leak into this bar. */
+.cb.cb {
+  position: static;
+  height: auto;
+  padding: 0;
+  background: #ffffff;
+  border-bottom: 1px solid var(--paper-line, #e2e5ea);
+  box-shadow: none;
+}
+
+.cb-inner {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  box-sizing: border-box;
+}
+.cb-inner::-webkit-scrollbar { display: none; }
+
+.cb-item {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 92px;
+  padding: 12px 14px 10px;
+  color: var(--slate, #47536b);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.cb-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 36px;
+  border-radius: 10px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cb-item:hover { color: var(--signal, #2452ff); }
+.cb-item:hover .cb-icon { background: var(--signal-tint, #eaefff); }
+
+.cb-item-active { color: var(--signal, #2452ff); }
+.cb-item-active .cb-icon { background: var(--signal-tint, #eaefff); }
+.cb-item-active::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  bottom: 0;
+  left: 14px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--signal, #2452ff);
+}
+
+.cb-item:focus-visible {
+  outline: 3px solid var(--signal, #2452ff);
+  outline-offset: -3px;
+  border-radius: 8px;
+}
+
+@media (max-width: 720px) {
+  .cb-inner { padding: 0 8px; gap: 0; }
+  .cb-item { min-width: 80px; padding: 10px 10px 8px; font-size: 12px; }
+}

@@ -1,0 +1,104 @@
+.rail {
+  border-radius: 16px;
+  padding: 20px 20px 22px;
+}
+
+.rail-plain { padding-right: 0; padding-left: 0; }
+.rail-sky   { background: var(--signal-tint, #eaefff); }
+.rail-mint  { background: var(--verified-tint, #e8f7ee); }
+.rail-sand  { background: var(--amber-tint, #fff4e0); }
+.rail-lilac { background: #f3ecff; }
+
+.rail-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.rail-title {
+  margin: 0;
+  color: var(--ink, #0b1220);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.rail-sub {
+  margin: 4px 0 0;
+  color: var(--slate, #47536b);
+  font-size: 14px;
+}
+
+.rail-all {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--signal, #2452ff);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background 0.15s ease;
+}
+.rail-all:hover { background: var(--signal-dark, #1636b8); }
+
+.rail-body { position: relative; }
+
+.rail-track {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  padding: 2px 2px 8px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.rail-track::-webkit-scrollbar { display: none; }
+
+.rail-item {
+  flex: 0 0 clamp(200px, 21vw, 250px);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+.rail-item > * { height: 100%; }
+
+.rail-arrow {
+  position: absolute;
+  top: 42%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--ink, #0b1220);
+  box-shadow: 0 2px 10px rgba(11, 18, 32, 0.22);
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+.rail-prev { left: -14px; }
+.rail-next { right: -14px; }
+.rail-arrow:hover { background: var(--paper, #f7f8fa); }
+.rail-arrow:disabled { opacity: 0; pointer-events: none; }
+.rail-arrow:focus-visible {
+  outline: 3px solid var(--signal, #2452ff);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .rail { padding: 16px 12px 18px; }
+  .rail-plain { padding-right: 0; padding-left: 0; }
+  .rail-title { font-size: 20px; }
+  .rail-all { padding: 6px 12px; font-size: 13px; }
+  .rail-item { flex-basis: 70vw; max-width: 260px; }
+  .rail-arrow { display: none; } /* swipe instead */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-track { scroll-behavior: auto; }
+}

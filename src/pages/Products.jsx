@@ -5,20 +5,13 @@ import { fetchProducts } from "../api/products";
 import ProductCard from "../components/ProductCard";
 import BackButton from "../components/BackButton";
 import { groupProducts } from "../utils/variants";
+import { CATEGORIES, categoryOf, discountOf, brandOf, normalize, priceOf } from "../utils/catalog";
 import "./Home.css";
 import "./Products.css";
 
-const myCategories = [
-  { id: "smartphones", name: "Smartphones", slug: "smartphones" },
-  { id: "laptops", name: "Laptops", slug: "laptops" },
-  { id: "tvs", name: "TVs", slug: "tvs" },
-  { id: "accessories", name: "Accessories", slug: "accessories" },
-];
+// Used only if the catalogue has no brand data at all
+const fallbackBrands = ["Samsung", "Apple", "OnePlus", "Nokia", "Motorola", "Redmi", "realme", "vivo"];
 
-const availableBrands = ["Samsung", "Apple", "OnePlus", "Nokia", "Motorola", "Redmi", "realme", "vivo"];
-
-// The filter logic already supported all five ranges, but two of them
-// (₹5,000 to ₹20,000, where most phones sit) were missing from the menu.
 const priceRanges = [
   { label: "Any Price", val: "all" },
   { label: "Under ₹1,000", val: "under-1000" },
@@ -28,18 +21,21 @@ const priceRanges = [
   { label: "Over ₹20,000", val: "over-20000" },
 ];
 
+const discountOptions = [
+  { label: "Any discount", val: "all" },
+  { label: "10% or more", val: "10" },
+  { label: "20% or more", val: "20" },
+  { label: "30% or more", val: "30" },
+  { label: "40% or more", val: "40" },
+];
+
 /* ---------- small pieces (defined OUTSIDE Products so they are not
    re-created on every render) ---------- */
 
 function FilterSection({ title, open, onToggle, children }) {
   return (
     <div className="filter-section">
-      <button
-        type="button"
-        className="filter-section-btn"
-        onClick={onToggle}
-        aria-expanded={open}
-      >
+      <button type="button" className="filter-section-btn" onClick={onToggle} aria-expanded={open}>
         {title}
         {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
       </button>
@@ -67,19 +63,26 @@ const gridStyle = {
 export default function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
 
+  /* All filters live in the URL, so links such as /products?category=laptops,
+     /products?brand=Apple or /products?discount=20 (category bar, home tiles,
+     brand spotlight) just work, and filtered pages can be shared. */
   const urlSearchQuery = searchParams.get("search") || "";
+  const activeCategory = searchParams.get("category") || "all";
+  const activeBrand = searchParams.get("brand") || "all";
+  const activePriceRange = searchParams.get("price") || "all";
+  const activeDiscount = searchParams.get("discount") || "all";
+  const sort = searchParams.get("sort") || "relevance";
 
-  const [categories] = useState(myCategories);
+  const setParam = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+    if (!value || value === "all" || value === "relevance") next.delete(key);
+    else next.set(key, value);
+    // replace: true keeps the Back button useful (no history entry per click)
+    setSearchParams(next, { replace: true });
+  };
+
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  // Filter States
-  const [activeCategory, setActiveCategory] = useState("all");
-  const [activeBrand, setActiveBrand] = useState("all");
-  const [activePriceRange, setActivePriceRange] = useState("all");
-  const [activeDiscount, setActiveDiscount] = useState("all");
-  const [sort, setSort] = useState("relevance");
-
   const [sidebarSearch, setSidebarSearch] = useState(urlSearchQuery);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
 
@@ -98,27 +101,6 @@ export default function Products() {
   useEffect(() => {
     setSidebarSearch(urlSearchQuery);
   }, [urlSearchQuery]);
-
-  const normalizeCategory = (value) => {
-    if (value == null) return "";
-    return String(value).toLowerCase().trim().replace(/[_-]+/g, " ").replace(/\s+/g, " ");
-  };
-
-  const hasWord = (text, words) =>
-    words.some((w) => new RegExp(`(^|[^a-z0-9])${w}s?($|[^a-z0-9])`).test(text));
-
-  const getProductCategory = (product) => {
-    if (!product) return "";
-    const textToCheck = normalizeCategory(`${product.title || product.name || ""} ${product.brand || ""} ${product.model || ""} ${product.description || ""}`);
-    const has = (word) => hasWord(textToCheck, [word]);
-
-    if (has("laptop") || has("notebook") || has("macbook")) return "laptops";
-    if (has("tv") || has("television") || has("led tv")) return "tvs";
-    if (has("accessory") || has("headphones") || has("charger") || has("case") || has("audio")) return "accessories";
-    if (has("phone") || has("mobile") || has("smartphone") || has("cell") || has("5g") || has("4g") || has("moto") || has("galaxy") || has("iphone") || has("redmi") || has("vivo") || has("oppo") || has("oneplus") || has("realme") || has("nokia") || has("samsung")) return "smartphones";
-
-    return normalizeCategory(product.category || "uncategorized");
-  };
 
   useEffect(() => {
     let cancelled = false;
@@ -140,38 +122,47 @@ export default function Products() {
     return () => { cancelled = true; };
   }, []);
 
+  // Brands come from the real catalogue (most products first)
+  const brandOptions = useMemo(() => {
+    const counts = new Map();
+    products.forEach((product) => {
+      const name = brandOf(product);
+      if (!name) return;
+      const key = name.toLowerCase();
+      const entry = counts.get(key) || { name, count: 0 };
+      entry.count += 1;
+      counts.set(key, entry);
+    });
+
+    const list = [...counts.values()].sort((a, b) => b.count - a.count).map((e) => e.name);
+    const result = list.length ? list : fallbackBrands;
+
+    // keep a brand that came from the URL visible even if it is spelled differently
+    if (activeBrand !== "all" && !result.some((b) => normalize(b) === normalize(activeBrand))) {
+      return [activeBrand, ...result];
+    }
+    return result;
+  }, [products, activeBrand]);
+
   const activeQuery = urlSearchQuery.trim() || sidebarSearch.trim();
 
   const filteredProducts = useMemo(() => {
-    let resultList = [...products];
+    let list = [...products];
 
     if (activeCategory !== "all") {
-      const selectedCategory = normalizeCategory(activeCategory);
-      const categoryAliases = {
-        smartphones: ["smartphone", "mobile", "cell", "phone", "moto", "galaxy", "iphone", "redmi", "vivo", "oppo", "oneplus", "realme", "nokia", "5g", "4g"],
-        laptops: ["laptop", "notebook", "computer", "macbook"],
-        tvs: ["tv", "television", "led tv"],
-        accessories: ["accessory", "audio", "headphones", "charger", "case"],
-      };
-      const activeAliases = categoryAliases[activeCategory] || [selectedCategory];
-
-      resultList = resultList.filter((product) => {
-        const productCategory = getProductCategory(product);
-        const productTitle = normalizeCategory(product.title || product.name || "");
-        return activeAliases.some((alias) => productCategory.includes(alias) || hasWord(productTitle, [alias])) || productCategory.includes(selectedCategory);
-      });
+      list = list.filter((product) => categoryOf(product) === activeCategory);
     }
 
     if (activeBrand !== "all") {
-      resultList = resultList.filter((product) => {
-        const productBrand = normalizeCategory(product.brand || product.manufacturer || product.title || product.name || "");
-        return productBrand.includes(normalizeCategory(activeBrand));
-      });
+      const wanted = normalize(activeBrand);
+      list = list.filter((product) =>
+        normalize(product.brand || product.manufacturer || product.title || product.name || "").includes(wanted)
+      );
     }
 
     if (activePriceRange !== "all") {
-      resultList = resultList.filter((product) => {
-        const price = Number(product.price || product.cost || 0);
+      list = list.filter((product) => {
+        const price = priceOf(product);
         if (activePriceRange === "under-1000") return price < 1000;
         if (activePriceRange === "1000-5000") return price >= 1000 && price <= 5000;
         if (activePriceRange === "5000-10000") return price > 5000 && price <= 10000;
@@ -182,51 +173,60 @@ export default function Products() {
     }
 
     if (activeDiscount !== "all") {
-      resultList = resultList.filter((product) => {
-        const discount = Number(product.discount || product.discountPercentage || product.off || 0);
-        return discount >= Number(activeDiscount);
-      });
+      list = list.filter((product) => discountOf(product) >= Number(activeDiscount));
     }
 
     if (activeQuery) {
-      const q = normalizeCategory(activeQuery);
-      resultList = resultList.filter((product) => {
-        const title = normalizeCategory(product.title || product.name || "");
-        const brand = normalizeCategory(product.brand || "");
-        const sku = normalizeCategory(product.sku || "");
-        const model = normalizeCategory(product.model || "");
+      const q = normalize(activeQuery);
+      list = list.filter((product) => {
+        const title = normalize(product.title || product.name || "");
+        const brand = normalize(product.brand || "");
+        const sku = normalize(product.sku || "");
+        const model = normalize(product.model || "");
         return title.includes(q) || brand.includes(q) || sku.includes(q) || model.includes(q);
       });
     }
 
-    if (sort === "price-asc") resultList.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
-    if (sort === "price-desc") resultList.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    if (sort === "price-asc") list.sort((a, b) => priceOf(a) - priceOf(b));
+    if (sort === "price-desc") list.sort((a, b) => priceOf(b) - priceOf(a));
+    if (sort === "discount-desc") list.sort((a, b) => discountOf(b) - discountOf(a));
 
-    return resultList;
+    return list;
   }, [products, activeCategory, activeBrand, activePriceRange, activeDiscount, activeQuery, sort]);
 
   const displayProducts = useMemo(() => groupProducts(filteredProducts), [filteredProducts]);
 
-  // replace: true, so typing in the box does not add a history entry per
-  // keystroke (that made the Back button need dozens of clicks)
-  const handleSidebarSearch = (e) => {
-    const val = e.target.value;
-    setSidebarSearch(val);
-    if (val.trim()) {
-      setSearchParams({ search: val }, { replace: true });
-    } else {
-      setSearchParams({}, { replace: true });
-    }
+  const handleSidebarSearch = (event) => {
+    const value = event.target.value;
+    setSidebarSearch(value);
+    setParam("search", value.trim() ? value : "");
+  };
+
+  /* ---- "filters applied" chips ---- */
+  const categoryName = CATEGORIES.find((c) => c.slug === activeCategory)?.name;
+  const chips = [];
+  if (activeCategory !== "all") chips.push({ key: "category", label: categoryName || activeCategory });
+  if (activeBrand !== "all") chips.push({ key: "brand", label: activeBrand });
+  if (activePriceRange !== "all") {
+    chips.push({ key: "price", label: priceRanges.find((r) => r.val === activePriceRange)?.label || activePriceRange });
+  }
+  if (activeDiscount !== "all") chips.push({ key: "discount", label: `${activeDiscount}% or more off` });
+  if (activeQuery) chips.push({ key: "search", label: `"${activeQuery}"` });
+
+  const removeChip = (key) => {
+    if (key === "search") setSidebarSearch("");
+    setParam(key, "");
   };
 
   const clearAllFilters = () => {
-    setActiveCategory("all");
-    setActiveBrand("all");
-    setActivePriceRange("all");
-    setActiveDiscount("all");
     setSidebarSearch("");
     setSearchParams({}, { replace: true });
   };
+
+  const pageTitle = urlSearchQuery
+    ? `Search for "${urlSearchQuery}"`
+    : [activeBrand !== "all" ? activeBrand : "", categoryName].filter(Boolean).join(" ") ||
+      (activeDiscount !== "all" ? "Top deals" : "Products");
 
   const resultCount = displayProducts.length;
 
@@ -238,9 +238,7 @@ export default function Products() {
         <div className="products-topbar-row">
           <div className="products-title-wrap">
             <BackButton fallback="/" />
-            <h1 className="products-title">
-              {urlSearchQuery ? `Search for "${urlSearchQuery}"` : "Products"}
-            </h1>
+            <h1 className="products-title">{pageTitle}</h1>
           </div>
 
           {/* Mobile Filter Button (shown by the mobile styles) */}
@@ -287,13 +285,12 @@ export default function Products() {
             className="filter-control"
             aria-label="Sort products"
             value={sort}
-            onChange={(e) => setSort(e.target.value)}
+            onChange={(e) => setParam("sort", e.target.value)}
           >
-            {/* "Newest First" was the old label, but no newest-first sorting
-                is applied, so it now says what it really does */}
             <option value="relevance">Featured</option>
             <option value="price-asc">Price: Low to High</option>
             <option value="price-desc">Price: High to Low</option>
+            <option value="discount-desc">Discount: High to Low</option>
           </select>
 
           <input
@@ -306,15 +303,15 @@ export default function Products() {
           />
 
           <FilterSection title="Category" open={openSections.categories} onToggle={() => toggleSection("categories")}>
-            <RadioOption name="category" checked={activeCategory === "all"} onChange={() => setActiveCategory("all")}>
+            <RadioOption name="category" checked={activeCategory === "all"} onChange={() => setParam("category", "")}>
               All categories
             </RadioOption>
-            {categories.map((category) => (
+            {CATEGORIES.map((category) => (
               <RadioOption
-                key={category.id}
+                key={category.slug}
                 name="category"
                 checked={activeCategory === category.slug}
-                onChange={() => setActiveCategory(category.slug)}
+                onChange={() => setParam("category", category.slug)}
               >
                 {category.name}
               </RadioOption>
@@ -322,15 +319,15 @@ export default function Products() {
           </FilterSection>
 
           <FilterSection title="Brands" open={openSections.brands} onToggle={() => toggleSection("brands")}>
-            <RadioOption name="brand" checked={activeBrand === "all"} onChange={() => setActiveBrand("all")}>
+            <RadioOption name="brand" checked={activeBrand === "all"} onChange={() => setParam("brand", "")}>
               All Brands
             </RadioOption>
-            {availableBrands.map((brand) => (
+            {brandOptions.map((brand) => (
               <RadioOption
                 key={brand}
                 name="brand"
-                checked={activeBrand === brand}
-                onChange={() => setActiveBrand(brand)}
+                checked={normalize(activeBrand) === normalize(brand)}
+                onChange={() => setParam("brand", brand)}
               >
                 {brand}
               </RadioOption>
@@ -343,7 +340,20 @@ export default function Products() {
                 key={item.val}
                 name="price"
                 checked={activePriceRange === item.val}
-                onChange={() => setActivePriceRange(item.val)}
+                onChange={() => setParam("price", item.val)}
+              >
+                {item.label}
+              </RadioOption>
+            ))}
+          </FilterSection>
+
+          <FilterSection title="Discount" open={openSections.discount} onToggle={() => toggleSection("discount")}>
+            {discountOptions.map((item) => (
+              <RadioOption
+                key={item.val}
+                name="discount"
+                checked={activeDiscount === item.val}
+                onChange={() => setParam("discount", item.val)}
               >
                 {item.label}
               </RadioOption>
@@ -361,6 +371,23 @@ export default function Products() {
 
         {/* PRODUCTS GRID */}
         <div style={{ flex: 1, minWidth: 0 }}>
+
+          {chips.length > 0 && (
+            <div className="pf-active" aria-label="Filters applied">
+              {chips.map((chip) => (
+                <span key={chip.key} className="pf-chip">
+                  {chip.label}
+                  <button type="button" aria-label={`Remove filter ${chip.label}`} onClick={() => removeChip(chip.key)}>
+                    <X size={13} />
+                  </button>
+                </span>
+              ))}
+              <button type="button" className="pf-clear" onClick={clearAllFilters}>
+                Clear all
+              </button>
+            </div>
+          )}
+
           <div style={{ marginBottom: "20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ color: "#6b7280", fontSize: "14px", fontWeight: "500" }} aria-live="polite">
               {loading ? "Loading…" : `${resultCount} ${resultCount === 1 ? "result" : "results"}`}

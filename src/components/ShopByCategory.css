@@ -1,0 +1,105 @@
+.sbc-title {
+  margin: 0 0 16px;
+  color: var(--ink, #0b1220);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.sbc-grid {
+  display: grid;
+  /* Forces exactly 4 columns */
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.sbc-tile {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--paper-line, #e2e5ea);
+  border-radius: 12px;
+  background: #ffffff;
+  text-align: center;
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.sbc-tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--signal, #2452ff);
+  box-shadow: 0 10px 20px -10px rgba(11, 18, 32, 0.15);
+}
+
+.sbc-tile:focus-visible {
+  outline: 3px solid var(--signal, #2452ff);
+  outline-offset: 3px;
+}
+
+.sbc-img {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  /* Forces the image container to stay small and prevents the iPhone image from stretching the box */
+  height: 160px; 
+  padding: 12px;
+  background: #f7f8fa;
+  flex-shrink: 0;
+}
+
+.sbc-img img {
+  width: 100%;
+  height: 100%;
+  /* Ensures the whole image fits inside the 160px box without cropping */
+  object-fit: contain;
+}
+
+.sbc-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1; /* Forces the body to fill the remaining space */
+  padding: 14px 12px 16px;
+}
+
+.sbc-body h3 {
+  margin: 0 0 4px;
+  color: #0b1220;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sbc-off {
+  margin: 0 0 6px;
+  color: #16a34a;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Styles for the new description text */
+.sbc-desc {
+  margin: 0 0 16px;
+  color: #64748b; 
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.sbc-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #2452ff;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: auto; /* Pushes the link to the very bottom of the card */
+}
+
+/* Responsive breakpoints */
+@media (max-width: 900px) {
+  .sbc-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 480px) {
+  .sbc-grid { grid-template-columns: 1fr; }
+  .sbc-img { height: 140px; }
+}
