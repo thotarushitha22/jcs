@@ -251,7 +251,7 @@
 }
 
 .pd-ids {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   color: #778397;
   font-size: 13px;
   line-height: 1.4;
@@ -274,6 +274,9 @@
   border-radius: 8px;
   box-shadow: 0 3px 10px rgba(15, 30, 55, 0.04);
 }
+
+/* top row: stock card and quantity sit on one baseline, no extra space under */
+.pd-top-row .pd-specs { margin-bottom: 0; }
 
 .pd-specs > div {
   display: flex;
@@ -307,7 +310,7 @@
 
 .pd-qty label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   color: var(--slate);
   font-size: 14px;
   font-weight: 600;
@@ -356,14 +359,14 @@
 .pd-cta-row {
   display: flex;
   gap: 10px;
-  margin: 8px 0 14px;
+  margin: 8px 0;
   width: 100%;
   max-width: 760px;
 }
 
 .pd-cta {
   flex: 1;
-  height: 48px;
+  height: 44px;
   font-size: 15px;
   font-weight: 600;
   margin-bottom: 0;
@@ -386,10 +389,10 @@
 .pd-delivery {
   width: 100%;
   max-width: 760px;
-  height: 48px;
+  height: 44px;
   display: flex;
   align-items: center;
-  margin-top: 2px;
+  margin-top: 0;
   padding: 3px 5px 3px 10px;
   color: #778397;
   background: #ffffff;
@@ -443,8 +446,8 @@
 .pd-variants {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin: 14px 0 4px;
+  gap: 8px;
+  margin: 10px 0 0;
   width: 100%;
   clear: both;
 }
@@ -452,7 +455,7 @@
 .pd-variant-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .pd-variant-label {
@@ -537,13 +540,15 @@
 }
 
 /* ===================================
-   BUY ROW: FIXED LAYOUT (No empty space)
+   BUY SECTION: one column, so the two blocks never
+   have different heights and no empty space can appear.
+   order: controls/variants -> About + Quick specs -> trust
 =================================== */
 
 .pd-top-row {
   display: flex;
   align-items: flex-end;
-  gap: 24px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 .pd-top-row .pd-specs,
@@ -552,19 +557,18 @@
 }
 
 .pd-buy-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 8px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   width: 100%;
-  align-items: start; /* Stops the columns from stretching each other */
 }
 
 .pd-buy-left,
 .pd-buy-right {
   min-width: 0;
-  display: flex;            
-  flex-direction: column;   
-  justify-content: flex-start; 
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
   height: fit-content; /* Forces the column to only be as tall as its content */
 }
 
@@ -581,7 +585,7 @@
   border: 1px solid var(--paper-line);
   border-radius: 10px;
   box-sizing: border-box;
-  align-self: flex-start; 
+  align-self: flex-start;
   width: 100%;
   flex-grow: 0; /* Stops the box from growing into empty space */
   height: fit-content; /* Shrinks the box to fit the specs perfectly */
@@ -603,7 +607,7 @@
 
 .pd-info .pd-quick-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   align-content: start; /* Prevents the grid from stretching vertically */
 }
@@ -631,14 +635,15 @@
 
 /* ===================================
    TRUST BOXES
+   Full width of the info column, 2 per row.
 =================================== */
 
 .pd-trust {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-top: 16px;
-  padding: 14px;
+  margin-top: 4px;
+  padding: 12px;
   background: #ffffff;
   border: 1px solid var(--paper-line);
   border-radius: 12px;
@@ -822,21 +827,88 @@
 }
 
 /* ===================================
+   BUY BOX: one consistent rhythm
+   Every block in the left column is separated by the same 18px gap
+   (no one-off margins). Order: options -> quantity & stock -> buttons -> pincode.
+=================================== */
+
+.pd-buy-left {
+  gap: 18px;
+}
+
+.pd-buy-left > * {
+  margin: 0;
+}
+
+/* options come first, like most professional stores */
+.pd-buy-left .pd-variants {
+  order: -1;
+  margin: 0;
+  gap: 16px;
+}
+
+.pd-buy-left .pd-variant-group { gap: 8px; }
+
+/* quantity and stock on one tidy line */
+.pd-top-row {
+  align-items: center;
+  gap: 20px;
+}
+
+.pd-top-row .pd-qty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.pd-top-row .pd-qty label {
+  margin: 0;
+}
+
+.pd-top-row .pd-specs {
+  margin: 0;
+  padding: 7px 16px;
+}
+
+/* buttons and pincode share one width, not stretched across the page */
+.pd-cta-row {
+  margin: 0;
+  max-width: 560px;
+}
+
+.pd-delivery {
+  margin: 0;
+  max-width: 560px;
+}
+
+.pd-delivery-ok,
+.pd-delivery-bad {
+  margin: -8px 0 0;
+}
+
+.pd-buy-row {
+  gap: 20px;
+}
+
+.pd-trust {
+  margin-top: 8px;
+}
+
+/* ===================================
    RESPONSIVE
 =================================== */
 
 @media (max-width: 1250px) {
   .pd { padding: 20px 28px 50px; }
   .pd-grid { grid-template-columns: 1fr 1fr; gap: 30px; }
+  .pd-info .pd-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 1000px) {
   .pd-grid { grid-template-columns: 1fr; gap: 24px; }
   .pd-gallery { position: static; }
   .pd-image { height: clamp(260px, 60vw, 460px); }
-  .pd-buy-row { grid-template-columns: 1fr; }
-  .pd-buy-right { margin-top: 20px; }
-  .pd-trust { grid-template-columns: 1fr; }
 }
 
 @media (hover: none) {
@@ -877,6 +949,8 @@
   .pd-highlights-row { width: 100%; max-width: 100%; }
   .pd-info .pd-quick-grid { grid-template-columns: 1fr; }
 
+  .pd-trust { grid-template-columns: 1fr; }
+
   .pd-delivery { flex-wrap: wrap; height: auto; padding: 8px; box-sizing: border-box; }
   .pd-delivery input { min-height: 36px; width: 100%; margin-bottom: 8px; }
   .pd-delivery .btn { width: 100%; margin-left: 0 !important; }
@@ -906,7 +980,7 @@
   background: transparent !important;
   background-color: transparent !important;
   border: none !important;
-  border-bottom: 1px solid #e2e5ea !important; 
+  border-bottom: 1px solid #e2e5ea !important;
   box-shadow: none !important;
   padding: 12px 0 !important;
   display: flex !important;
@@ -937,8 +1011,8 @@
 .pd-section .customer-reviews-header button,
 .pd-section .reviews-header button,
 .pd-section section > header button {
-  background-color: #2452ff !important; 
-  color: #ffffff !important;            
+  background-color: #2452ff !important;
+  color: #ffffff !important;
   border: none !important;
   padding: 8px 16px !important;
   border-radius: 6px !important;
@@ -948,5 +1022,5 @@
 
 .pd-section header button:hover,
 .pd-section .cr-header button:hover {
-  background-color: #1636b8 !important; 
+  background-color: #1636b8 !important;
 }

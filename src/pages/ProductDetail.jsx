@@ -659,44 +659,45 @@ export default function ProductDetail() {
 
           </div>
 
+
           {/* TRUST BOXES */}
-          <div className="pd-trust">
-            <div className="pd-trust-item">
-              <span className="pd-trust-icon"><ShieldCheck size={20} /></span>
-              <div>
-                <strong>1 Year Warranty</strong>
-                <p>Manufacturer assured</p>
+            <div className="pd-trust">
+              <div className="pd-trust-item">
+                <span className="pd-trust-icon"><ShieldCheck size={20} /></span>
+                <div>
+                  <strong>1 Year Warranty</strong>
+                  <p>Manufacturer assured</p>
+                </div>
+              </div>
+              <div className="pd-trust-item">
+                <span className="pd-trust-icon"><RotateCcw size={20} /></span>
+                <div>
+                  <strong>Easy Returns</strong>
+                  <p>7-day policy</p>
+                </div>
+              </div>
+              <div className="pd-trust-item">
+                <span className="pd-trust-icon"><Zap size={20} /></span>
+                <div>
+                  <strong>Fast Dispatch</strong>
+                  <p>Ships within 24 hrs</p>
+                </div>
+              </div>
+              <div className="pd-trust-item">
+                <span className="pd-trust-icon"><Lock size={20} /></span>
+                <div>
+                  <strong>Secure Payment</strong>
+                  <p>Protected at checkout</p>
+                </div>
+              </div>
+              <div className="pd-trust-item pd-trust-wide">
+                <span className="pd-trust-icon pd-trust-icon-green"><BadgeCheck size={20} /></span>
+                <div>
+                  <strong>GST-verified orders</strong>
+                  <p>Orders are verified against your GST profile before dispatch</p>
+                </div>
               </div>
             </div>
-            <div className="pd-trust-item">
-              <span className="pd-trust-icon"><RotateCcw size={20} /></span>
-              <div>
-                <strong>Easy Returns</strong>
-                <p>7-day policy</p>
-              </div>
-            </div>
-            <div className="pd-trust-item">
-              <span className="pd-trust-icon"><Zap size={20} /></span>
-              <div>
-                <strong>Fast Dispatch</strong>
-                <p>Ships within 24 hrs</p>
-              </div>
-            </div>
-            <div className="pd-trust-item">
-              <span className="pd-trust-icon"><Lock size={20} /></span>
-              <div>
-                <strong>Secure Payment</strong>
-                <p>Protected at checkout</p>
-              </div>
-            </div>
-            <div className="pd-trust-item pd-trust-wide">
-              <span className="pd-trust-icon pd-trust-icon-green"><BadgeCheck size={20} /></span>
-              <div>
-                <strong>GST-verified orders</strong>
-                <p>Orders are verified against your GST profile before dispatch</p>
-              </div>
-            </div>
-          </div>
 
         </section>
       </div>

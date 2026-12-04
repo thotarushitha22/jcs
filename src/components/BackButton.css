@@ -1,49 +1,55 @@
-.back-btn {
+.bb-btn {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
   padding: 0;
-  border: 1px solid var(--paper-line, #e2e5ea);
-  border-radius: 50%;
+  color: #0f2a52;
   background: #ffffff;
-  color: var(--ink, #0b1220);
-  box-shadow: 0 1px 2px rgba(11, 18, 32, 0.06);
+  border: 1px solid #d5dce6;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(15, 30, 55, 0.08);
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease,
-    color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-.back-btn svg {
-  transition: transform 0.15s ease;
+.bb-btn svg {
+  transition: transform 0.2s ease;
 }
 
-.back-btn:hover {
-  border-color: var(--signal, #2452ff);
-  background: var(--signal-tint, #eaefff);
-  color: var(--signal, #2452ff);
-  box-shadow: 0 4px 12px -4px rgba(36, 82, 255, 0.35);
+.bb-btn:hover {
+  color: #2563eb;
+  background: #eef3ff;
+  border-color: #2563eb;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.15);
 }
 
-/* the arrow nudges left on hover */
-.back-btn:hover svg {
+.bb-btn:hover svg {
   transform: translateX(-2px);
 }
 
-.back-btn:active {
-  transform: scale(0.95);
+.bb-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3);
 }
 
-.back-btn:focus-visible {
-  outline: 3px solid var(--signal, #2452ff);
-  outline-offset: 3px;
+.bb-btn:active {
+  transform: scale(0.96);
+}
+
+@media (max-width: 650px) {
+  .bb-btn {
+    width: 40px;
+    height: 40px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .back-btn,
-  .back-btn svg {
+  .bb-btn,
+  .bb-btn svg {
     transition: none;
   }
 }

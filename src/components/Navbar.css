@@ -1,9 +1,10 @@
 /* =========================
    NAVBAR BASE
+   Navy header with the white logo.
 ========================= */
 
 .nav {
-  background: #0f172a; /* Dark background to match your screenshot */
+  background: #0f2a52;
   border-bottom: none;
   position: sticky;
   top: 0;
@@ -13,7 +14,7 @@
 .nav-row-top {
   display: flex;
   align-items: center;
-  justify-content: space-between; /* 🚨 THIS pushes brand left and icons right */
+  justify-content: space-between; /* brand left, icons right */
   gap: 18px;
   height: 76px;
   padding: 0 32px;
@@ -32,27 +33,14 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
   text-decoration: none;
 }
 
 .brand-logo-img {
-  height: 42px;
+  height: 52px;
   width: auto;
   object-fit: contain;
-}
-
-.brand-text {
-  font-size: 24px;
-  font-weight: 500;
-  color: #ffffff; /* White text */
-  letter-spacing: 0.5px;
-  white-space: nowrap;
-}
-
-.brand-text strong {
-  font-weight: 900;
-  color: #ffffff; /* White text for "GLOBAL" */
+  display: block;
 }
 
 /* =========================
@@ -96,8 +84,8 @@
 .nav-actions {
   display: flex;
   align-items: center;
-  gap: 8px; /* Space between the 3 icons */
-  flex-shrink: 0; /* 🚨 THIS IS CRITICAL: Prevents them from disappearing */
+  gap: 8px;
+  flex-shrink: 0; /* keeps the icons from disappearing */
 }
 
 .icon-btn {
@@ -108,7 +96,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: #ffffff; /* White icons */
+  color: #ffffff;
   transition: all 0.2s ease;
   background: transparent;
   border: none;
@@ -187,9 +175,8 @@
 ========================= */
 
 @media (max-width: 900px) {
-  /* Hide the search bar entirely on mobile to make room */
   .nav-search-wrap {
-    display: none; 
+    display: none;
   }
 }
 
@@ -201,14 +188,9 @@
   }
 
   .brand-logo-img {
-    height: 32px; /* Smaller logo on mobile */
+    height: 42px;
   }
 
-  .brand-text {
-    font-size: 18px; /* Smaller text on mobile */
-  }
-
-  /* Keep the icons tight and visible */
   .nav-actions {
     gap: 4px;
   }

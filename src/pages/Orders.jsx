@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import api from "../api/api";
 import { getOrderItems } from "../utils/orderItems";
+import BackButton from "../components/BackButton";
 import "./Orders.css";
 
 export default function CustomerOrders() {
-  const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -68,28 +68,11 @@ export default function CustomerOrders() {
   return (
     <div className="container page" style={{ padding: "40px 20px" }}>
       <div style={{ maxWidth: "1100px", margin: "0 auto" }}>
-        
+
         {/* HEADER WITH BACK ARROW */}
         <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "20px" }}>
-          <button 
-            onClick={() => navigate("/account")} // <-- Always goes back to the Account page
-            style={{ 
-              display: "flex", alignItems: "center", justifyContent: "center",
-              width: "40px", height: "40px", borderRadius: "50%", 
-              border: "1px solid #e2e8f0", 
-              backgroundColor: "#f8fafc", 
-              cursor: "pointer", 
-              color: "#0f172a", 
-              fontSize: "18px", 
-              fontWeight: "bold",
-              transition: "all 0.2s ease",
-              flexShrink: 0
-            }}
-            onMouseOver={(e) => { e.currentTarget.style.backgroundColor = "#f1f5f9"; }}
-            onMouseOut={(e) => { e.currentTarget.style.backgroundColor = "#f8fafc"; }}
-          >
-            &lt;
-          </button>
+          {/* Always goes back to the Account page */}
+          <BackButton to="/account" label="Back to account" />
 
           <h2 style={{ fontSize: "24px", fontWeight: "700", margin: 0 }}>
             Your orders

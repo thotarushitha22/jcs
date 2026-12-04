@@ -15,6 +15,9 @@ import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import "./Navbar.css";
 
+// Put the logo file in the /public folder with exactly this name
+const LOGO_SRC = "/jcs-global-logo-white.png";
+
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { count } = useCart();
@@ -67,12 +70,11 @@ export default function Navbar() {
   return (
     <header className="nav">
       <div className="nav-row-top">
-        
+
         {/* BRAND */}
         <div className="nav-left">
-          <Link to="/" className="brand">
-            <img src="/jcs-logo.png" alt="JCS Global Icon" className="brand-logo-img" />
-            <span className="brand-text">JCS <strong>GLOBAL</strong></span>
+          <Link to="/" className="brand" aria-label="JCS Global home">
+            <img src={LOGO_SRC} alt="JCS Global" className="brand-logo-img" />
           </Link>
         </div>
 
@@ -106,6 +108,7 @@ export default function Navbar() {
               <button
                 type="button"
                 className="icon-btn"
+                aria-label="Account menu"
                 onClick={() => setMenuOpen((prev) => !prev)}
               >
                 <UserRound size={22} />
