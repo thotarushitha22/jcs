@@ -1,12 +1,47 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, Trash2, Star, Home, Briefcase, Map, Compass } from "lucide-react";
+import { Trash2, Star, Home, Briefcase, Map, Compass } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import BackButton from "../components/BackButton";
 import "./MyAddress.css";
+
+/**
+ * Google map that does NOT trap the page scroll.
+ * - Until you click it, a see-through layer sits on top, so the mouse wheel scrolls the page.
+ * - Click the map once to unlock it, then drag to move it and scroll to zoom.
+ * - Moving the mouse out of the map locks it again.
+ */
+function MapFrame({ lat, lng, zoom = 15, title, className = "" }) {
+  const [active, setActive] = useState(false);
+
+  return (
+    <div
+      className={`myaddr-map ${className}`}
+      onMouseLeave={() => setActive(false)}
+    >
+      <iframe
+        title={title}
+        loading="lazy"
+        src={`https://maps.google.com/maps?q=${lat},${lng}&z=${zoom}&output=embed`}
+        style={{ pointerEvents: active ? "auto" : "none" }}
+      />
+      {!active && (
+        <button
+          type="button"
+          className="myaddr-map-cover"
+          onClick={() => setActive(true)}
+          aria-label="Click to move the map"
+        >
+          <span>Click to move the map</span>
+        </button>
+      )}
+    </div>
+  );
+}
 
 export default function MyAddress() {
   const { user } = useAuth();
-  
+
   // Create a reliable storage key supporting both user-specific and fallback storage
   const userId = user?.id || user?.userId || user?._id;
   const storageKey = userId ? `jcs_addresses_${userId}` : "jcs_addresses_guest";
@@ -14,7 +49,7 @@ export default function MyAddress() {
   const [addresses, setAddresses] = useState(() => {
     // Check primary user/guest key first
     let saved = localStorage.getItem(storageKey);
-    
+
     // If empty, check general fallback keys so addresses never get lost on refresh
     if (!saved || JSON.parse(saved || "[]").length === 0) {
       for (const key of [storageKey, "jcs_addresses", "addresses", "saved_addresses"]) {
@@ -27,16 +62,16 @@ export default function MyAddress() {
     }
     return saved ? JSON.parse(saved) : [];
   });
-  
-  const [form, setForm] = useState({ 
-    name: "", 
-    type: "Home", 
-    line: "", 
-    city: "", 
-    state: "", 
-    pincode: "", 
-    lat: 16.5062, 
-    lng: 80.6480 // Default coordinates (e.g., Vijayawada center)
+
+  const [form, setForm] = useState({
+    name: "",
+    type: "Home",
+    line: "",
+    city: "",
+    state: "",
+    pincode: "",
+    lat: 16.5062,
+    lng: 80.6480, // Default coordinates (Vijayawada center)
   });
 
   useEffect(() => {
@@ -49,7 +84,7 @@ export default function MyAddress() {
 
   const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  // Simulate picking current location or using geolocation
+  // Pin the current GPS location
   const handleDetectLocation = () => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
@@ -97,14 +132,22 @@ export default function MyAddress() {
 
   return (
     <div className="page container myaddr">
-      <div className="myaddr-crumb">
-        <Link to="/account">My Account</Link> <span>›</span> <span>My Address</span>
+      <div className="myaddr-top">
+        <BackButton to="/account" label="Back to account" />
+        <div>
+          <div className="myaddr-crumb">
+            <Link to="/account">My Account</Link> <span>›</span> <span>My Address</span>
+          </div>
+          <h1>My Address</h1>
+        </div>
       </div>
-      <h1>My Address</h1>
 
-      <div className={`myaddr-grid ${addresses.length === 0 ? "myaddr-grid-empty" : ""}`}>
+      <div className="myaddr-grid">
         <div className="myaddr-list">
-          {addresses.length === 0 && <p className="myaddr-empty">No saved addresses yet — add one to speed up checkout.</p>}
+          {addresses.length === 0 && (
+            <p className="myaddr-empty">No saved addresses yet — add one to speed up checkout.</p>
+          )}
+
           {addresses.map((a) => (
             <div className="card myaddr-item" key={a.id}>
               <div className="myaddr-item-icon">{getAddressIcon(a.type)}</div>
@@ -115,18 +158,9 @@ export default function MyAddress() {
                   {a.isDefault && <span className="badge badge-verified">Default</span>}
                 </div>
                 <span>{a.line}, {a.city}, {a.state} — {a.pincode}</span>
-                
-                {/* Embedded Google Maps Preview Frame */}
-                <div className="myaddr-map-preview">
-                  <iframe
-                    title={`map-${a.id}`}
-                    width="100%"
-                    height="110"
-                    style={{ border: 0, borderRadius: "6px", marginTop: "8px" }}
-                    loading="lazy"
-                    src={`https://maps.google.com/maps?q=${a.lat},${a.lng}&z=15&output=embed`}
-                  ></iframe>
-                </div>
+
+                {/* Map preview: big, and the page still scrolls over it */}
+                <MapFrame lat={a.lat} lng={a.lng} zoom={15} title={`map-${a.id}`} className="myaddr-map-large" />
               </div>
               <div className="myaddr-item-actions">
                 {!a.isDefault && (
@@ -156,7 +190,10 @@ export default function MyAddress() {
               <option value="Other">Other</option>
             </select>
           </div>
-          <div className="field"><label>Address line</label><input required value={form.line} onChange={update("line")} placeholder="Shop no, street, area" /></div>
+          <div className="field">
+            <label>Address line</label>
+            <input required value={form.line} onChange={update("line")} placeholder="Shop no, street, area" />
+          </div>
           <div className="row">
             <div className="field"><label>City</label><input required value={form.city} onChange={update("city")} /></div>
             <div className="field"><label>State</label><input required value={form.state} onChange={update("state")} /></div>
@@ -170,22 +207,19 @@ export default function MyAddress() {
           <div className="field">
             <label>Google Maps Pin Point</label>
             <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-              <button type="button" className="btn btn-secondary" onClick={handleDetectLocation} style={{ fontSize: "12px", padding: "8px 12px", display: "flex", gap: "6px", alignItems: "center" }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleDetectLocation}
+                style={{ fontSize: "12px", padding: "8px 12px", display: "flex", gap: "6px", alignItems: "center" }}
+              >
                 <Compass size={14} /> Detect Current GPS Pin
               </button>
             </div>
             <div style={{ fontSize: "11px", color: "var(--slate)", marginTop: "6px" }}>
               Pinned Coords: {Number(form.lat).toFixed(4)}, {Number(form.lng).toFixed(4)}
             </div>
-            <div style={{ marginTop: "8px" }}>
-              <iframe
-                title="form-map-preview"
-                width="100%"
-                height="100"
-                style={{ border: 0, borderRadius: "6px" }}
-                src={`https://maps.google.com/maps?q=${form.lat},${form.lng}&z=14&output=embed`}
-              ></iframe>
-            </div>
+            <MapFrame lat={form.lat} lng={form.lng} zoom={14} title="form-map-preview" className="myaddr-map-form" />
           </div>
 
           <button className="btn btn-primary btn-block" style={{ marginTop: "12px" }}>Save address</button>

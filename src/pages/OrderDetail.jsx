@@ -2,7 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import api from "../api/api";
 import toast from "react-hot-toast";
-import { XCircle } from "lucide-react"; 
+import { XCircle } from "lucide-react";
+import BackButton from "../components/BackButton";
 import "./Orders.css";
 import "./OrderDetail.css";
 
@@ -142,7 +143,7 @@ export default function OrderDetails() {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  
+
   // State for the Cancel modal and reasons
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [cancelReason, setCancelReason] = useState("Ordered by mistake");
@@ -187,7 +188,7 @@ export default function OrderDetails() {
   // Submit the cancellation with the reason
   const submitCancellation = async () => {
     const finalReason = cancelReason === "Other" ? customReason : cancelReason;
-    
+
     if (cancelReason === "Other" && !customReason.trim()) {
       toast.error("Please specify your reason.");
       return;
@@ -198,7 +199,7 @@ export default function OrderDetails() {
       await api.put(`/orders/${order.id || order._id}/cancel`, { reason: finalReason });
       toast.success("Order cancelled successfully.");
       setShowCancelModal(false);
-      fetchOrder(); 
+      fetchOrder();
     } catch (err) {
       toast.error(err.response?.data?.message || "Failed to cancel order.");
     } finally {
@@ -287,7 +288,11 @@ export default function OrderDetails() {
   };
 
   return (
-    <div className="container page orderdetail-root" style={{ padding: "20px" }}>
+    // full page: same 32px side space as the header and the other pages
+    <div
+      className="container page orderdetail-root"
+      style={{ maxWidth: "none", width: "100%", margin: 0, padding: "24px 32px 48px", boxSizing: "border-box" }}
+    >
 
       {/* CANCEL REASON MODAL */}
       {showCancelModal && (
@@ -295,9 +300,9 @@ export default function OrderDetails() {
           <div style={{ background: "#fff", padding: "24px", borderRadius: "12px", width: "400px", maxWidth: "90%", boxShadow: "0 10px 25px rgba(0,0,0,0.2)" }}>
             <h3 style={{ marginTop: 0, marginBottom: "16px", color: "#0f172a", fontSize: "18px" }}>Reason for Cancellation</h3>
             <p style={{ fontSize: "14px", color: "#64748b", marginBottom: "16px" }}>Please let us know why you are cancelling this order.</p>
-            
-            <select 
-              value={cancelReason} 
+
+            <select
+              value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", marginBottom: "16px", fontSize: "14px", background: "#ffffff", color: "#0f172a" }}
             >
@@ -329,7 +334,7 @@ export default function OrderDetails() {
 
       {/* TOP NAVIGATION */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <Link to="/orders" style={{ color: "#2563eb", textDecoration: "none", fontWeight: "500" }}>← Back to orders</Link>
+        <BackButton to="/orders" label="Back to orders" />
         <button onClick={handlePrintInvoice} style={{ padding: "6px 12px", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: "6px", cursor: "pointer", fontWeight: "500" }}>🖨 Print Invoice</button>
       </div>
 
@@ -341,7 +346,7 @@ export default function OrderDetails() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          
+
           {/* CANCEL ORDER BUTTON */}
           {canCancel && (
             <button

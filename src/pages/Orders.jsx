@@ -66,8 +66,8 @@ export default function CustomerOrders() {
   }
 
   return (
-    <div className="container page" style={{ padding: "40px 20px" }}>
-      <div style={{ maxWidth: "1100px", margin: "0 auto" }}>
+    <div className="container page" style={{ maxWidth: "none", width: "100%", padding: "24px 32px 40px", boxSizing: "border-box" }}>
+      <div>
 
         {/* HEADER WITH BACK ARROW */}
         <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "20px" }}>
@@ -84,7 +84,7 @@ export default function CustomerOrders() {
             No orders found for your account — once you place one, it'll show up here.
           </p>
         ) : (
-          <div className="orders-list" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div className="orders-list" style={{ display: "flex", flexDirection: "column", gap: "20px", width: "100%", maxWidth: "none", margin: 0 }}>
             {orders.map((order) => {
               const rawId = String(order.order_id || order.id || order._id || "");
               if (!rawId) return null;
@@ -117,6 +117,29 @@ export default function CustomerOrders() {
 
               const displayStatus = orderStatus.replaceAll("_", " ");
 
+              // ----- values for the middle section of the card -----
+              const isCancelled = orderStatus === "CANCELLED";
+              const stage = isDelivered
+                ? 4
+                : orderStatus === "OUT_FOR_DELIVERY"
+                  ? 3
+                  : ["SHIPPED", "DISPATCHED"].includes(orderStatus) || orderStatus.startsWith("HUB")
+                    ? 2
+                    : ["PROCESSING", "CONFIRMED", "ACCEPTED"].includes(orderStatus)
+                      ? 1
+                      : 0;
+              const units = orderItems.reduce((sum, item) => sum + Number(item.qty ?? item.quantity ?? 1), 0);
+              const addr = order.shippingAddress || order.address;
+              const shipTo = !addr
+                ? ""
+                : typeof addr === "string"
+                  ? addr
+                  : [addr.address, addr.street, addr.city, addr.pincode].filter(Boolean).join(", ");
+              const deliveredOn =
+                isDelivered && order.updatedAt && !isNaN(new Date(order.updatedAt))
+                  ? new Date(order.updatedAt).toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" })
+                  : "";
+
               return (
                 <div
                   key={order.id || order._id || order.order_id}
@@ -146,6 +169,52 @@ export default function CustomerOrders() {
                         <span style={{ fontSize: "12px", color: "#64748b" }}>
                           via {{ upi: "UPI / Card / Netbanking", credit: "Credit Terms", cod: "Cash on Delivery" }[paymentMethodStr.toLowerCase()] || paymentMethodStr}
                         </span>
+                      </div>
+                    </div>
+
+                    {/* MIDDLE: progress + quick facts */}
+                    <div style={{ flex: "1 1 380px", maxWidth: "640px", padding: "0 24px", alignSelf: "center" }}>
+                      {isCancelled ? (
+                        <div style={{ padding: "10px 14px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: "8px", color: "#991b1b", fontSize: "13px", fontWeight: "600" }}>
+                          This order was cancelled
+                          {order.cancelReason ? <span style={{ fontWeight: "400" }}> · {order.cancelReason}</span> : null}
+                        </div>
+                      ) : (
+                        <>
+                          {deliveredOn && (
+                            <div style={{ fontSize: "13px", fontWeight: "600", color: "#065f46", marginBottom: "10px", textAlign: "center" }}>
+                              Delivered on {deliveredOn}
+                            </div>
+                          )}
+                          <div style={{ position: "relative", display: "flex" }}>
+                            <div style={{ position: "absolute", top: "9px", left: "10%", width: "80%", height: "3px", background: "#e2e8f0", borderRadius: "2px" }} />
+                            <div style={{ position: "absolute", top: "9px", left: "10%", width: `${(stage / 4) * 80}%`, height: "3px", background: "#2563eb", borderRadius: "2px" }} />
+                            {["Placed", "Packed", "Shipped", "Out for delivery", "Delivered"].map((label, i) => {
+                              const reached = i <= stage;
+                              return (
+                                <div key={label} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", position: "relative", zIndex: 1 }}>
+                                  <span style={{ width: "21px", height: "21px", borderRadius: "50%", background: reached ? "#2563eb" : "#e2e8f0", color: "#fff", fontSize: "11px", fontWeight: "700", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                    {reached ? "✓" : ""}
+                                  </span>
+                                  <span style={{ marginTop: "6px", fontSize: "11px", textAlign: "center", color: reached ? "#0f172a" : "#94a3b8", fontWeight: reached ? "600" : "500", lineHeight: 1.25 }}>
+                                    {label}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
+
+                      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "8px", marginTop: "14px" }}>
+                        <span style={{ padding: "4px 10px", background: "#f1f5f9", borderRadius: "999px", fontSize: "12px", color: "#475569" }}>
+                          {orderItems.length} {orderItems.length === 1 ? "item" : "items"} · {units} {units === 1 ? "unit" : "units"}
+                        </span>
+                        {shipTo && (
+                          <span title={shipTo} style={{ padding: "4px 10px", background: "#f1f5f9", borderRadius: "999px", fontSize: "12px", color: "#475569", maxWidth: "340px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            Ship to: {shipTo}
+                          </span>
+                        )}
                       </div>
                     </div>
 
