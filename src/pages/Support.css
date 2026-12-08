@@ -113,3 +113,30 @@
   .support-grid,
   .support-links { grid-template-columns: 1fr; }
 }
+
+/* ---------- FAQs on the support page ---------- */
+
+.support-faq { margin-top: 32px; }
+
+.support-faq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 16px;
+}
+
+.support-faq-head h2 { margin: 0; font-size: 20px; color: var(--ink); }
+
+.support-faq-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--signal);
+  text-decoration: none;
+}
+
+.support-faq-all:hover { text-decoration: underline; }

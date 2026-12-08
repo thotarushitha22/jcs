@@ -10,26 +10,16 @@ import {
   ShoppingBag,
   Bell,
   MapPin,
-  Calendar,
   IndianRupee,
+  CheckCircle2,
+  FileText,
+  Truck,
+  CreditCard,
+  TrendingUp,
+  Users,
 } from "lucide-react";
 
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
-
 import { useAuth } from "../context/AuthContext";
-import axios from "axios";
-import toast from "react-hot-toast";
-
 import {
   fetchCategories,
   fetchMyProducts,
@@ -42,8 +32,6 @@ import { fetchMerchantOrders } from "../api/orders";
 import { uploadImage } from "../api/upload";
 
 import "./MerchantDashboard.css";
-
-const API_BASE = "https://jcs-server-1.onrender.com/api";
 
 const ORDER_STOPS = [
   { status: "PENDING", label: "Order Placed" },
@@ -94,8 +82,6 @@ const emptyForm = {
   frontCamera: "", securityFeatures: "", weight: "", waterResistant: "",
   fastCharging: "", processor: "", battery: "",
 };
-
-const CHART_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
 
 function textToArray(value) {
   if (!value) return [];
@@ -366,364 +352,351 @@ export default function MerchantDashboard() {
   };
 
   const openTab = (tab) => { setActiveTab(tab); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const boxKeys = (tab) => (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTab(tab); } };
-
-  const revenueChartData = orders.map((ord, idx) => ({
-    name: ord.order_id ? `#${String(ord.order_id).slice(-5)}` : `Order #${idx + 1}`,
-    revenue: Number(ord.total_amount || ord.amount || 0),
-  }));
-
-  const categoryCounts = products.reduce((acc, p) => {
-    const rawCatId = p.categoryId || p.category?.id || p.category?._id || p.category || "Uncategorized";
-    const foundCat = categories.find((c) => String(c.id) === String(rawCatId) || String(c.name).toLowerCase() === String(rawCatId).toLowerCase());
-    const catName = foundCat ? foundCat.name : String(rawCatId);
-    acc[catName] = (acc[catName] || 0) + 1;
-    return acc;
-  }, {});
-
-  const pieChartData = Object.keys(categoryCounts).length > 0
-    ? Object.keys(categoryCounts).map((key) => ({ name: key, value: categoryCounts[key] }))
-    : [{ name: "Smartphones", value: 4 }, { name: "Laptops", value: 3 }, { name: "Accessories", value: 6 }];
 
   if (!currentUser || !currentUser.email) return <Navigate to="/login" replace />;
   if (!isMerchant) return <Navigate to="/" replace />;
 
   return (
-    <div className="merchant-layout">
-      <aside className="merchant-sidebar">
-        <div className="sidebar-brand">
-          <div className="brand-logo-icon">MD</div>
-          <div>
-            <span className="brand-name">Merchant</span>
-            <span className="brand-sub">Dashboard</span>
-          </div>
-        </div>
-        <nav className="sidebar-nav">
-          <button className={`nav-item ${activeTab === "dashboard" ? "active" : ""}`} onClick={() => setActiveTab("dashboard")}>
-            <LayoutDashboard size={16} /> DASHBOARD
-          </button>
-          <button className={`nav-item ${activeTab === "orders" ? "active" : ""}`} onClick={() => setActiveTab("orders")}>
-            <ShoppingBag size={16} /> ORDERS
-          </button>
-          <button className={`nav-item ${activeTab === "products" ? "active" : ""}`} onClick={() => setActiveTab("products")}>
-            <Package size={16} /> MANAGE PRODUCTS
-          </button>
-        </nav>
-      </aside>
+    <div style={{ background: "#f8fafc", minHeight: "100vh", width: "100%" }}>
+      
+      {/* TABS FOR NAVIGATION */}
+      <div style={{ padding: "16px 32px 0 32px", display: "flex", gap: "32px", borderBottom: "1px solid #e2e8f0", background: "#ffffff" }}>
+        <button 
+          onClick={() => openTab("dashboard")} 
+          style={{ paddingBottom: "16px", border: "none", background: "transparent", fontSize: "15px", fontWeight: activeTab === "dashboard" ? "600" : "400", color: activeTab === "dashboard" ? "#0f172a" : "#64748b", borderBottom: activeTab === "dashboard" ? "3px solid #0f172a" : "3px solid transparent", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
+        >
+          <LayoutDashboard size={18} /> Dashboard
+        </button>
+        <button 
+          onClick={() => openTab("orders")} 
+          style={{ paddingBottom: "16px", border: "none", background: "transparent", fontSize: "15px", fontWeight: activeTab === "orders" ? "600" : "400", color: activeTab === "orders" ? "#0f172a" : "#64748b", borderBottom: activeTab === "orders" ? "3px solid #0f172a" : "3px solid transparent", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
+        >
+          <ShoppingBag size={18} /> Orders
+        </button>
+        <button 
+          onClick={() => openTab("products")} 
+          style={{ paddingBottom: "16px", border: "none", background: "transparent", fontSize: "15px", fontWeight: activeTab === "products" ? "600" : "400", color: activeTab === "products" ? "#0f172a" : "#64748b", borderBottom: activeTab === "products" ? "3px solid #0f172a" : "3px solid transparent", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" }}
+        >
+          <Package size={18} /> Manage Products
+        </button>
+      </div>
 
-      <main className="merchant-main">
-        <header className="merchant-header">
-          <h2>Merchant Dashboard</h2>
-          <div className="header-actions">
-            <button className="icon-btn" aria-label="Notifications"><Bell size={16} /></button>
-            <div className="location-badge"><MapPin size={16} /></div>
-          </div>
-        </header>
-
+      <main style={{ width: "100%", paddingBottom: "60px" }}>
+        
         {/* DASHBOARD TAB */}
         {activeTab === "dashboard" && (
-          <>
-            <section className="metrics-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
-              <div className="metric-card">
-                <div className="metric-icon today"><IndianRupee size={18} /></div>
-                <div><span className="metric-label">Total Revenue</span><h3 className="metric-value">₹{totalRevenue.toLocaleString("en-IN")}</h3></div>
-              </div>
-              <div className="metric-card metric-card-link" role="button" tabIndex={0} style={{ cursor: "pointer" }} onClick={() => openTab("orders")} onKeyDown={boxKeys("orders")}>
-                <div className="metric-icon week"><ShoppingBag size={18} /></div>
-                <div><span className="metric-label">Orders</span><h3 className="metric-value">{orders.length}</h3><span className="metric-hint">View all orders →</span></div>
-              </div>
-              <div className="metric-card metric-card-link" role="button" tabIndex={0} style={{ cursor: "pointer" }} onClick={() => openTab("products")} onKeyDown={boxKeys("products")}>
-                <div className="metric-icon products"><Package size={18} /></div>
-                <div><span className="metric-label">Manage Products</span><h3 className="metric-value">{products.length}</h3><span className="metric-hint">Add or edit listings →</span></div>
-              </div>
-            </section>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px", marginBottom: "24px" }}>
-              <div className="card" style={{ padding: "20px" }}>
-                <h3 style={{ fontSize: "15px", marginBottom: "4px" }}>Revenue Overview</h3>
-                <p className="text-muted" style={{ fontSize: "12px", marginBottom: "16px" }}>Incoming sales progression</p>
-                <div style={{ width: "100%", height: "240px" }}>
-                  <ResponsiveContainer>
-                    <AreaChart data={revenueChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                      <defs><linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8} /><stop offset="95%" stopColor="#3b82f6" stopOpacity={0} /></linearGradient></defs>
-                      <XAxis dataKey="name" fontSize={11} stroke="#888" /><YAxis fontSize={11} stroke="#888" /><Tooltip />
-                      <Area type="monotone" dataKey="revenue" stroke="#3b82f6" fillOpacity={1} fill="url(#colorRev)" />
-                    </AreaChart>
-                  </ResponsiveContainer>
+          <div style={{ padding: "32px", width: "100%", boxSizing: "border-box" }}>
+            
+            {/* HERO SECTION WITH IMAGE */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "32px", flexWrap: "wrap", gap: "30px", background: "#ffffff", padding: "40px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+              <div style={{ flex: 1, minWidth: "300px", maxWidth: "600px" }}>
+                <h1 style={{ fontSize: "36px", fontWeight: "700", color: "#0f172a", marginBottom: "16px", lineHeight: 1.2 }}>
+                  Sell Online with JCS Global
+                </h1>
+                <p style={{ fontSize: "16px", color: "#475569", marginBottom: "24px" }}>
+                  Join India's fastest-growing B2B marketplace and reach millions of customers across the country.
+                </p>
+                <div style={{ display: "flex", gap: "16px" }}>
+                  <button onClick={() => setActiveTab("products")} style={{ background: "#0f172a", color: "white", border: "none", padding: "12px 24px", borderRadius: "6px", fontSize: "15px", fontWeight: "600", cursor: "pointer" }}>
+                    Start Selling
+                  </button>
                 </div>
               </div>
+              
+              {/* Hero Image */}
+              <div style={{ width: "100%", maxWidth: "450px", height: "280px", borderRadius: "8px", overflow: "hidden", boxShadow: "0 4px 12px rgba(0,0,0,0.05)" }}>
+                <img 
+                  src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?q=80&w=1000&auto=format&fit=crop" 
+                  alt="Merchant Business" 
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
+              </div>
+            </div>
 
-              <div className="card" style={{ padding: "20px" }}>
-                <h3 style={{ fontSize: "15px", marginBottom: "4px" }}>Inventory Distribution</h3>
-                <p className="text-muted" style={{ fontSize: "12px", marginBottom: "16px" }}>Products categorized by type</p>
-                <div style={{ width: "100%", height: "240px", display: "flex", justifyContent: "center", alignItems: "center" }}>
-                  <ResponsiveContainer>
-                    <PieChart>
-                      <Pie data={pieChartData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={75} innerRadius={40} label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}>
-                        {pieChartData.map((entry, index) => <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />)}
-                      </Pie><Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
+            {/* 5 FEATURE BOXES */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "20px", background: "#ffffff", padding: "30px", borderRadius: "8px", border: "1px solid #e2e8f0", marginBottom: "32px", textAlign: "center" }}>
+              <div>
+                <Users size={32} color="#475569" style={{ marginBottom: "12px" }} />
+                <h4 style={{ fontSize: "14px", fontWeight: "600", color: "#0f172a" }}>45 crore+ Customers</h4>
+                <p style={{ fontSize: "12px", color: "#64748b" }}>Access a massive base of B2B buyers.</p>
+              </div>
+              <div>
+                <CreditCard size={32} color="#475569" style={{ marginBottom: "12px" }} />
+                <h4 style={{ fontSize: "14px", fontWeight: "600", color: "#0f172a" }}>Secure Payments</h4>
+                <p style={{ fontSize: "12px", color: "#64748b" }}>Get paid directly to your bank account.</p>
+              </div>
+              <div>
+                <TrendingUp size={32} color="#475569" style={{ marginBottom: "12px" }} />
+                <h4 style={{ fontSize: "14px", fontWeight: "600", color: "#0f172a" }}>Low Cost of Business</h4>
+                <p style={{ fontSize: "12px", color: "#64748b" }}>Start selling with minimal investment.</p>
+              </div>
+              <div>
+                <CheckCircle2 size={32} color="#475569" style={{ marginBottom: "12px" }} />
+                <h4 style={{ fontSize: "14px", fontWeight: "600", color: "#0f172a" }}>One Click Support</h4>
+                <p style={{ fontSize: "12px", color: "#64748b" }}>Dedicated seller support team.</p>
+              </div>
+              <div>
+                <ShoppingBag size={32} color="#475569" style={{ marginBottom: "12px" }} />
+                <h4 style={{ fontSize: "14px", fontWeight: "600", color: "#0f172a" }}>Big Billion Days</h4>
+                <p style={{ fontSize: "12px", color: "#64748b" }}>Participate in mega shopping festivals.</p>
+              </div>
+            </div>
+
+            {/* SELLER SUCCESS STORIES */}
+            <h2 style={{ fontSize: "24px", fontWeight: "600", color: "#0f172a", marginBottom: "16px" }}>
+              Seller Success Stories
+            </h2>
+            <div style={{ background: "#ffffff", borderRadius: "8px", padding: "30px", display: "flex", gap: "30px", alignItems: "center", marginBottom: "32px", border: "1px solid #e2e8f0" }}>
+              <div style={{ width: "120px", height: "120px", borderRadius: "50%", background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0 }}>
+                 <Users size={48} color="#94a3b8" />
+              </div>
+              <div>
+                <h3 style={{ fontSize: "18px", fontWeight: "600", color: "#0f172a", marginBottom: "8px" }}>Dinesh Kumar Rajpurohit, Kemei</h3>
+                <p style={{ fontSize: "15px", color: "#475569", lineHeight: 1.6 }}>
+                  "On JCS Global, your listings are live in less than 2 hours and you can start selling anywhere in India. I started my business with 3 products, and today I own 3 brands and have also created employment opportunities for many."
+                </p>
+              </div>
+            </div>
+
+            {/* STEPS / GUIDES SECTION */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(350px, 1fr))", gap: "24px", marginBottom: "32px" }}>
+              <div style={{ padding: "24px", background: "#ffffff", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "16px" }}>
+                  <div style={{ background: "#f1f5f9", padding: "8px", borderRadius: "8px" }}><FileText size={20} color="#475569" /></div>
+                  <h3 style={{ fontSize: "16px", fontWeight: "600", margin: 0, color: "#0f172a" }}>Create Account</h3>
+                </div>
+                <p style={{ fontSize: "14px", color: "#475569", lineHeight: 1.6, marginBottom: "16px" }}>
+                  Creating your seller account is a quick process, taking less than 10 minutes, and requires only 3 documents.
+                </p>
+                <ul style={{ fontSize: "14px", color: "#334155", paddingLeft: "20px", lineHeight: 1.8 }}>
+                  <li>GSTIN (for all categories except books)</li>
+                  <li>PAN Card</li>
+                  <li>Bank Account Details</li>
+                </ul>
+              </div>
+
+              <div style={{ padding: "24px", background: "#ffffff", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "16px" }}>
+                  <div style={{ background: "#f1f5f9", padding: "8px", borderRadius: "8px" }}><Truck size={20} color="#475569" /></div>
+                  <h3 style={{ fontSize: "16px", fontWeight: "600", margin: 0, color: "#0f172a" }}>Storage & Shipping</h3>
+                </div>
+                <p style={{ fontSize: "14px", color: "#475569", lineHeight: 1.6, marginBottom: "16px" }}>
+                  We provide two fulfilment options for you to choose from:
+                </p>
+                <div style={{ marginBottom: "12px" }}>
+                  <strong style={{ fontSize: "14px", color: "#0f172a", display: "block" }}>Fulfilment by JCS (FBJ)</strong>
+                  <span style={{ fontSize: "13px", color: "#64748b" }}>We handle storage, packing, and shipping for you.</span>
+                </div>
+                <div>
+                  <strong style={{ fontSize: "14px", color: "#0f172a", display: "block" }}>Non Fulfilment (NFBF)</strong>
+                  <span style={{ fontSize: "13px", color: "#64748b" }}>You pack and dispatch; we handle the delivery network.</span>
                 </div>
               </div>
             </div>
 
-            <section className="transactions-section card">
-              <div className="tx-header-title"><h3>Customer Orders & Delivery Management</h3></div>
-              <p className="text-muted" style={{ fontSize: "12px", marginBottom: "16px" }}>Overview of recent customer orders.</p>
-              <div className="table-responsive">
-                <table className="merchant-table">
-                  <thead><tr><th>Customer Name</th><th>Order No</th><th>Amount</th><th>Gateway</th></tr></thead>
-                  <tbody>
-                    {orders.map((ord, i) => (
-                      <tr key={i}>
-                        <td>{ord.user_name}</td>
-                        <td>{ord.order_id}</td>
-                        <td className="mono">₹{Number(ord.total_amount || 0).toLocaleString("en-IN")}</td>
-                        <td>{ord.gateway}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            {/* YOUR LIVE BUSINESS STATS */}
+            <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: "32px" }}>
+              <h3 style={{ fontSize: "20px", fontWeight: "600", marginBottom: "16px", color: "#0f172a" }}>Your Live Business Stats</h3>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px" }}>
+                <div style={{ background: "#ffffff", padding: "16px", borderRadius: "8px", border: "1px solid #e2e8f0", display: "flex", alignItems: "center", gap: "16px" }}>
+                  <div style={{ width: "40px", height: "40px", borderRadius: "8px", background: "#f1f5f9", color: "#475569", display: "flex", alignItems: "center", justifyContent: "center" }}><IndianRupee size={18} /></div>
+                  <div><span style={{ display: "block", fontSize: "12px", color: "#64748b" }}>Total Revenue</span><h3 style={{ fontSize: "18px", fontWeight: "700", margin: "2px 0 0 0", color: "#0f172a" }}>₹{totalRevenue.toLocaleString("en-IN")}</h3></div>
+                </div>
+                <div onClick={() => openTab("orders")} style={{ cursor: "pointer", background: "#ffffff", padding: "16px", borderRadius: "8px", border: "1px solid #e2e8f0", display: "flex", alignItems: "center", gap: "16px" }}>
+                  <div style={{ width: "40px", height: "40px", borderRadius: "8px", background: "#f1f5f9", color: "#475569", display: "flex", alignItems: "center", justifyContent: "center" }}><ShoppingBag size={18} /></div>
+                  <div><span style={{ display: "block", fontSize: "12px", color: "#64748b" }}>Orders</span><h3 style={{ fontSize: "18px", fontWeight: "700", margin: "2px 0 0 0", color: "#0f172a" }}>{orders.length}</h3><span style={{ display: "block", marginTop: "2px", fontSize: "11px", color: "#0f172a" }}>View all orders →</span></div>
+                </div>
+                <div onClick={() => openTab("products")} style={{ cursor: "pointer", background: "#ffffff", padding: "16px", borderRadius: "8px", border: "1px solid #e2e8f0", display: "flex", alignItems: "center", gap: "16px" }}>
+                  <div style={{ width: "40px", height: "40px", borderRadius: "8px", background: "#f1f5f9", color: "#475569", display: "flex", alignItems: "center", justifyContent: "center" }}><Package size={18} /></div>
+                  <div><span style={{ display: "block", fontSize: "12px", color: "#64748b" }}>Manage Products</span><h3 style={{ fontSize: "18px", fontWeight: "700", margin: "2px 0 0 0", color: "#0f172a" }}>{products.length}</h3><span style={{ display: "block", marginTop: "2px", fontSize: "11px", color: "#0f172a" }}>Add or edit listings →</span></div>
+                </div>
               </div>
-            </section>
-          </>
+            </div>
+
+          </div>
         )}
 
         {/* ORDERS TAB */}
         {activeTab === "orders" && (
-          <div className="card transactions-section">
-            <h3>All Customer Orders ({orders.length})</h3>
-            <p className="text-muted" style={{ fontSize: "12px", marginBottom: "16px" }}>
-              View the status of your incoming customer orders. Note: Physical packing and dispatch are handled by the Warehouse and Logistics team.
-            </p>
-
-            <div className="table-responsive">
-              <table className="merchant-table">
-                <thead>
-                  <tr>
-                    <th>Order Reference</th>
-                    <th>Customer Name</th>
-                    <th>Product(s)</th>
-                    <th>Total Amount</th>
-                    <th>Payment Status</th>
-                    <th>Order Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders.length > 0 ? (
-                    orders.map((o, idx) => {
-                      const current = normalizeStopStatus(o.status);
-                      const isCancelled = current === "CANCELLED";
-                      
-                      return (
-                        <tr key={idx}>
-                          <td><strong>{o.order_id}</strong></td>
-                          <td>{o.user_name}</td>
-                          <td style={{ maxWidth: "260px" }}>
-                            {orderProductNames(o).length > 0
-                              ? orderProductNames(o).map((name, n) => <div key={n} style={{ fontSize: "13px" }}>{name}</div>)
-                              : "—"}
-                          </td>
-                          <td className="mono">₹{Number(o.total_amount || 0).toLocaleString("en-IN")}</td>
-                          <td>
-                            <span style={{ color: "#10b981", fontWeight: 500 }}>{o.paymentStatus}</span>
-                          </td>
-                          
-                          {/* UPDATED FULFILMENT COLUMN */}
-                          <td>
-                            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                              <span 
-                                style={{
-                                  padding: "4px 8px",
-                                  borderRadius: "6px",
-                                  fontSize: "11px",
-                                  fontWeight: "700",
-                                  width: "fit-content",
-                                  textTransform: "uppercase",
-                                  backgroundColor: isCancelled ? "#fef2f2" : ["PENDING", "PAID"].includes(current) ? "#fef3c7" : current === "PROCESSING" ? "#e0e7ff" : "#dcfce7",
-                                  color: isCancelled ? "#dc2626" : ["PENDING", "PAID"].includes(current) ? "#b45309" : current === "PROCESSING" ? "#4338ca" : "#16a34a"
-                                }}
-                              >
+          <div style={{ padding: "32px", width: "100%", boxSizing: "border-box" }}>
+            <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px", padding: "20px" }}>
+              <h3 style={{ color: "#0f172a", marginTop: 0 }}>All Customer Orders ({orders.length})</h3>
+              <p style={{ fontSize: "13px", marginBottom: "16px", color: "#64748b" }}>
+                View the status of your incoming customer orders.
+              </p>
+              <div style={{ width: "100%", overflowX: "auto" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
+                  <thead>
+                    <tr style={{ borderBottom: "1px solid #e2e8f0" }}><th style={{ textAlign: "left", padding: "10px", color: "#64748b" }}>Order Reference</th><th style={{ textAlign: "left", padding: "10px", color: "#64748b" }}>Customer Name</th><th style={{ textAlign: "left", padding: "10px", color: "#64748b" }}>Product(s)</th><th style={{ textAlign: "left", padding: "10px", color: "#64748b" }}>Total Amount</th><th style={{ textAlign: "left", padding: "10px", color: "#64748b" }}>Payment Status</th><th style={{ textAlign: "left", padding: "10px", color: "#64748b" }}>Order Status</th></tr>
+                  </thead>
+                  <tbody>
+                    {orders.length > 0 ? (
+                      orders.map((o, idx) => {
+                        const current = normalizeStopStatus(o.status);
+                        return (
+                          <tr key={idx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                            <td style={{ padding: "12px", color: "#0f172a" }}><strong>{o.order_id}</strong></td>
+                            <td style={{ padding: "12px", color: "#475569" }}>{o.user_name}</td>
+                            <td style={{ padding: "12px", maxWidth: "260px", color: "#475569" }}>{orderProductNames(o).length > 0 ? orderProductNames(o).map((name, n) => <div key={n} style={{ fontSize: "13px" }}>{name}</div>) : "—"}</td>
+                            <td style={{ padding: "12px", color: "#0f172a", fontFamily: "monospace" }}>₹{Number(o.total_amount || 0).toLocaleString("en-IN")}</td>
+                            <td style={{ padding: "12px" }}><span style={{ color: "#059669", fontWeight: 500 }}>{o.paymentStatus}</span></td>
+                            <td style={{ padding: "12px" }}>
+                              <span style={{ padding: "4px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: "700", textTransform: "uppercase", backgroundColor: "#f1f5f9", color: "#334155" }}>
                                 {stopLabel(current)}
                               </span>
-                              
-                              {["PENDING", "PAID"].includes(current) && (
-                                <span style={{ fontSize: "11px", color: "#64748b" }}>Warehouse is packing</span>
-                              )}
-                              {current === "PROCESSING" && (
-                                <span style={{ fontSize: "11px", color: "#64748b" }}>Ready for dispatch</span>
-                              )}
-                              {!["PENDING", "PAID", "PROCESSING", "CANCELLED"].includes(current) && (
-                                <span style={{ fontSize: "11px", color: "#64748b" }}>Handled by Logistics</span>
-                              )}
-                            </div>
-                          </td>
-
-                        </tr>
-                      );
-                    })
-                  ) : (
-                    <tr><td colSpan="6" className="merchant-empty">No orders found.</td></tr>
-                  )}
-                </tbody>
-              </table>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    ) : (<tr><td colSpan="6" style={{ padding: "12px", textAlign: "center", color: "#64748b" }}>No orders found.</td></tr>)}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
 
-        {/* PRODUCTS MANAGEMENT */}
+        {/* PRODUCTS TAB */}
         {activeTab === "products" && (
-          <div className="merchant-grid">
-            <form className="card merchant-form" onSubmit={handleSubmit}>
-              <h3>{editingId ? "Edit listing" : "Add a new product"}</h3>
-              {error && <p className="merchant-error">{error}</p>}
-
-              <div className="field"><label>Product title</label><input required value={form.title} onChange={update("title")} placeholder="Enter product title..." /></div>
-
-              <div className="row">
-                <div className="field"><label>Brand</label><input value={form.brand} onChange={update("brand")} placeholder="Enter brand..." /></div>
-                <div className="field">
-                  <label>Category</label>
-                  <select required value={form.categoryId} onChange={update("categoryId")}>
-                    <option value="">Select category</option>
-                    {categories.map((category) => {
-                      const catId = category.id || category._id || category.slug;
-                      const catName = category.name || category.title;
-                      return <option key={catId} value={catId}>{catName}</option>;
-                    })}
-                  </select>
+          <div style={{ padding: "32px", width: "100%", boxSizing: "border-box" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "24px", alignItems: "start" }}>
+              
+              {/* FORM - KEPT ALL FIELDS */}
+              <form onSubmit={handleSubmit} style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px", padding: "20px" }}>
+                <h3 style={{ color: "#0f172a", marginTop: 0 }}>{editingId ? "Edit listing" : "Add a new product"}</h3>
+                {error && <p style={{ color: "#dc2626", fontSize: "12px", background: "#fef2f2", padding: "8px", borderRadius: "6px", marginBottom: "12px" }}>{error}</p>}
+                
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "14px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Product title</label><input required value={form.title} onChange={update("title")} placeholder="Enter product title..." style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Brand</label><input value={form.brand} onChange={update("brand")} placeholder="Enter brand..." style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Category</label>
+                    <select required value={form.categoryId} onChange={update("categoryId")} style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }}>
+                      <option value="">Select category</option>
+                      {categories.map((category) => {
+                        const catId = category.id || category._id || category.slug;
+                        return <option key={catId} value={catId}>{category.name || category.title}</option>;
+                      })}
+                    </select>
+                  </div>
                 </div>
-              </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Colour Options</label><input value={form.colour} onChange={update("colour")} placeholder="Midnight Black, Ocean Blue, Pearl White" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /><small style={{ color: "#64748b" }}>Enter multiple colours separated by comma.</small></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Storage Capacity</label><input value={form.storage} onChange={update("storage")} placeholder="4/128 GB, 8/128 GB, 8/256 GB" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /><small style={{ color: "#64748b" }}>Enter multiple storage options separated by comma.</small></div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>RAM</label><input value={form.ram} onChange={update("ram")} placeholder="8 GB" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Broadband Generation</label><input value={form.networkGen} onChange={update("networkGen")} placeholder="5G / Wi-Fi 6" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>SIM Slots</label><input value={form.simSlots} onChange={update("simSlots")} placeholder="Dual SIM" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Screen Size</label><input value={form.screenSize} onChange={update("screenSize")} placeholder='10.9 inch' style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Rear Camera Resolution</label><input value={form.rearCamera} onChange={update("rearCamera")} placeholder="50MP Rear Camera" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Front Camera Resolution</label><input value={form.frontCamera} onChange={update("frontCamera")} placeholder="13MP Front Camera" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Security Features</label><input value={form.securityFeatures} onChange={update("securityFeatures")} placeholder="Face Unlock / Fingerprint" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Weight</label><input value={form.weight} onChange={update("weight")} placeholder="523 g" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Water Resistant</label><input value={form.waterResistant} onChange={update("waterResistant")} placeholder="IP68" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>With Fast Charging</label><input value={form.fastCharging} onChange={update("fastCharging")} placeholder="45W Fast Charging" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Processor</label><input value={form.processor} onChange={update("processor")} placeholder="Exynos / Snapdragon / Intel..." style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Battery</label><input value={form.battery} onChange={update("battery")} placeholder="8000 mAh" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Price (₹)</label><input required type="number" min="0" value={form.price} onChange={update("price")} placeholder="27999" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>MRP (₹)</label><input type="number" min="0" value={form.mrp} onChange={update("mrp")} placeholder="32999" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Stock</label><input type="number" min="0" value={form.stock} onChange={update("stock")} placeholder="88" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>MOQ</label><input type="number" min="1" value={form.moq} onChange={update("moq")} placeholder="1" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>SKU</label><input value={form.sku} onChange={update("sku")} placeholder="JCS-P6-TABS9FE" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Model</label><input value={form.model} onChange={update("model")} placeholder="SM-X510" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "14px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>GST (%)</label><input type="number" min="0" value={form.gstPercent} onChange={update("gstPercent")} style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}><label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Warranty</label><input value={form.warranty} onChange={update("warranty")} placeholder="1 Year Manufacturer Warranty" style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} /></div>
+                </div>
 
-              <div className="row">
-                <div className="field"><label>Colour Options</label><input value={form.colour} onChange={update("colour")} placeholder="Midnight Black, Ocean Blue, Pearl White" /><small>Enter multiple colours separated by comma.</small></div>
-                <div className="field"><label>Storage Capacity</label><input value={form.storage} onChange={update("storage")} placeholder="4/128 GB, 8/128 GB, 8/256 GB" /><small>Enter multiple storage options separated by comma.</small></div>
-              </div>
-
-              <div className="row">
-                <div className="field"><label>RAM</label><input value={form.ram} onChange={update("ram")} placeholder="8 GB" /></div>
-                <div className="field"><label>Broadband Generation</label><input value={form.networkGen} onChange={update("networkGen")} placeholder="5G / Wi-Fi 6" /></div>
-              </div>
-
-              <div className="row">
-                <div className="field"><label>SIM Slots</label><input value={form.simSlots} onChange={update("simSlots")} placeholder="Dual SIM" /></div>
-                <div className="field"><label>Screen Size</label><input value={form.screenSize} onChange={update("screenSize")} placeholder='10.9 inch' /></div>
-              </div>
-
-              <div className="row">
-                <div className="field"><label>Rear Camera Resolution</label><input value={form.rearCamera} onChange={update("rearCamera")} placeholder="50MP Rear Camera" /></div>
-                <div className="field"><label>Front Camera Resolution</label><input value={form.frontCamera} onChange={update("frontCamera")} placeholder="13MP Front Camera" /></div>
-              </div>
-
-              <div className="row">
-                <div className="field"><label>Security Features</label><input value={form.securityFeatures} onChange={update("securityFeatures")} placeholder="Face Unlock / Fingerprint" /></div>
-                <div className="field"><label>Weight</label><input value={form.weight} onChange={update("weight")} placeholder="523 g" /></div>
-              </div>
-
-              <div className="row">
-                <div className="field"><label>Water Resistant</label><input value={form.waterResistant} onChange={update("waterResistant")} placeholder="IP68" /></div>
-                <div className="field"><label>With Fast Charging</label><input value={form.fastCharging} onChange={update("fastCharging")} placeholder="45W Fast Charging" /></div>
-              </div>
-
-              <div className="row">
-                <div className="field"><label>Processor</label><input value={form.processor} onChange={update("processor")} placeholder="Exynos / Snapdragon / Intel..." /></div>
-                <div className="field"><label>Battery</label><input value={form.battery} onChange={update("battery")} placeholder="8000 mAh" /></div>
-              </div>
-
-              <div className="row">
-                <div className="field"><label>Price (₹)</label><input required type="number" min="0" value={form.price} onChange={update("price")} placeholder="27999" /></div>
-                <div className="field"><label>MRP (₹)</label><input type="number" min="0" value={form.mrp} onChange={update("mrp")} placeholder="32999" /></div>
-              </div>
-
-              <div className="row">
-                <div className="field"><label>Stock</label><input type="number" min="0" value={form.stock} onChange={update("stock")} placeholder="88" /></div>
-                <div className="field"><label>MOQ</label><input type="number" min="1" value={form.moq} onChange={update("moq")} placeholder="1" /></div>
-              </div>
-
-              <div className="row">
-                <div className="field"><label>SKU</label><input value={form.sku} onChange={update("sku")} placeholder="JCS-P6-TABS9FE" /></div>
-                <div className="field"><label>Model</label><input value={form.model} onChange={update("model")} placeholder="SM-X510" /></div>
-              </div>
-
-              <div className="row">
-                <div className="field"><label>GST (%)</label><input type="number" min="0" value={form.gstPercent} onChange={update("gstPercent")} /></div>
-                <div className="field"><label>Warranty</label><input value={form.warranty} onChange={update("warranty")} placeholder="1 Year Manufacturer Warranty" /></div>
-              </div>
-
-              <div className="field">
-                <label>Product Highlights</label>
-                <div className="highlight-list">
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "14px" }}>
+                  <label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Product Highlights</label>
                   {highlightRows.map((row, index) => (
                     <div key={index} style={{ display: "flex", gap: "8px", marginBottom: "8px" }}>
-                      <input style={{ flex: 1 }} value={row} placeholder={index === 0 ? "e.g. 10.9 inch display" : "Add another highlight"} onChange={(e) => updateHighlights(highlightRows.map((r, i) => i === index ? e.target.value : r))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addHighlight(); } }} />
-                      {highlightRows.length > 1 && <button type="button" className="btn btn-outline" aria-label="Remove highlight" onClick={() => updateHighlights(highlightRows.filter((_, i) => i !== index))}><X size={14} /></button>}
+                      <input style={{ flex: 1, padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} value={row} placeholder={index === 0 ? "e.g. 10.9 inch display" : "Add another highlight"} onChange={(e) => updateHighlights(highlightRows.map((r, i) => i === index ? e.target.value : r))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addHighlight(); } }} />
+                      {highlightRows.length > 1 && <button type="button" onClick={() => updateHighlights(highlightRows.filter((_, i) => i !== index))} style={{ background: "#f8fafc", border: "1px solid #cbd5e1", padding: "8px", borderRadius: "6px", cursor: "pointer" }}><X size={14} /></button>}
                     </div>
                   ))}
-                  <button type="button" className="btn btn-outline" onClick={addHighlight}>+ Add highlight</button>
+                  <button type="button" onClick={addHighlight} style={{ background: "#ffffff", border: "1px solid #cbd5e1", padding: "8px 12px", borderRadius: "6px", cursor: "pointer", fontSize: "12px", width: "fit-content", color: "#334155" }}>+ Add highlight</button>
+                  <small style={{ color: "#64748b" }}>Click “+ Add highlight” for each point. These will appear in Product Details.</small>
                 </div>
-                <small>Click “+ Add highlight” for each point. These will appear in Product Details.</small>
-              </div>
 
-              <div className="field">
-                <label>Overview / Description</label>
-                <textarea rows="6" value={form.overview} onChange={update("overview")} placeholder="Write a detailed overview of the product, features, performance and usage..." />
-                <small>This text will appear under Overview / Description on Product Details.</small>
-              </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "14px" }}>
+                  <label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Overview / Description</label>
+                  <textarea rows="6" value={form.overview} onChange={update("overview")} placeholder="Write a detailed overview of the product..." style={{ padding: "8px 12px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "13px" }} />
+                  <small style={{ color: "#64748b" }}>This text will appear under Overview / Description on Product Details.</small>
+                </div>
 
-              <div className="field">
-                <label>Product photos</label>
-                <label className="btn btn-outline merchant-upload-btn">
-                  <Upload size={15} /> {uploading ? "Uploading…" : "Choose photo(s)"}
-                  <input type="file" accept="image/*" multiple onChange={handleFileSelect} hidden disabled={uploading} />
-                </label>
-                {images.length > 0 && (
-                  <div className="merchant-thumbs">
-                    {images.map((url, index) => (
-                      <div className="merchant-thumb" key={`${url}-${index}`}>
-                        <img src={url} alt={`Product preview ${index + 1}`} />
-                        <button type="button" onClick={() => removeImage(url)} aria-label="Remove image"><X size={12} /></button>
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "14px" }}>
+                  <label style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>Product photos</label>
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: "6px", cursor: "pointer", padding: "8px 12px", border: "1px dashed #cbd5e1", borderRadius: "6px", background: "#f8fafc", fontSize: "12px", width: "fit-content", color: "#334155" }}>
+                    <Upload size={15} /> {uploading ? "Uploading…" : "Choose photo(s)"}
+                    <input type="file" accept="image/*" multiple onChange={handleFileSelect} hidden disabled={uploading} />
+                  </label>
+                  {images.length > 0 && (
+                    <div style={{ display: "flex", gap: "8px", marginTop: "8px", flexWrap: "wrap" }}>
+                      {images.map((url, index) => (
+                        <div style={{ position: "relative", width: "50px", height: "50px", borderRadius: "6px", overflow: "hidden", border: "1px solid #cbd5e1" }} key={`${url}-${index}`}>
+                          <img src={url} alt={`Preview ${index + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          <button type="button" onClick={() => removeImage(url)} aria-label="Remove image" style={{ position: "absolute", top: "2px", right: "2px", background: "rgba(0,0,0,0.6)", color: "white", border: "none", borderRadius: "50%", width: "16px", height: "16px", fontSize: "10px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><X size={12} /></button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ display: "flex", gap: "10px", marginTop: "16px" }}>
+                  <button type="submit" disabled={saving || uploading} style={{ background: "#0f172a", color: "#ffffff", border: "none", padding: "8px 16px", borderRadius: "6px", fontSize: "13px", fontWeight: "600", cursor: "pointer" }}>
+                    {saving ? "Saving…" : editingId ? "Save changes" : "Add product"}
+                  </button>
+                  {editingId && <button type="button" onClick={resetForm} disabled={saving} style={{ background: "transparent", border: "1px solid #cbd5e1", color: "#334155", padding: "8px 16px", borderRadius: "6px", fontSize: "13px", fontWeight: "600", cursor: "pointer" }}>Cancel edit</button>}
+                </div>
+              </form>
+
+              {/* LIST */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px", maxHeight: "80vh", overflowY: "auto" }}>
+                <h3 style={{ color: "#0f172a", marginTop: 0 }}>Your inventory listings ({products.length})</h3>
+                {loading && <p style={{ color: "#64748b", fontStyle: "italic" }}>Loading…</p>}
+                {!loading && products.length === 0 && <p style={{ color: "#64748b", fontStyle: "italic" }}>No listings yet — add your first product.</p>}
+                {products.map((product) => {
+                  const pId = product._id || product.id;
+                  const displayImg = product.images && product.images.length > 0 ? product.images[0] : product.image;
+                  return (
+                    <div key={pId} style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "8px", padding: "12px", display: "flex", alignItems: "center", gap: "16px" }}>
+                      {displayImg ? <img src={displayImg} alt={product.title || "Product"} style={{ width: "80px", height: "80px", objectFit: "cover", borderRadius: "8px" }} /> : <div style={{ width: "80px", height: "80px", background: "#f1f5f9", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px", color: "#64748b" }}>No image</div>}
+                      <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "4px" }}>
+                        <span style={{ color: "#0f172a", fontWeight: "600", fontSize: "14px" }}>{product.title || product.name}</span>
+                        <span style={{ color: "#64748b", fontSize: "12px" }}>₹{Number(product.price || 0).toLocaleString("en-IN")} · Stock {product.stock ?? 0}</span>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="merchant-form-actions">
-                <button type="submit" className="btn btn-primary" disabled={saving || uploading}>
-                  {saving ? "Saving…" : editingId ? "Save changes" : "Add product"}
-                </button>
-                {editingId && <button type="button" className="btn btn-outline" onClick={resetForm} disabled={saving}>Cancel edit</button>}
-              </div>
-            </form>
-
-            <div className="merchant-list">
-              <h3>Your inventory listings ({products.length})</h3>
-              {loading && <p className="merchant-empty">Loading…</p>}
-              {!loading && products.length === 0 && <p className="merchant-empty">No listings yet — add your first product.</p>}
-              {products.map((product) => {
-                const pId = product._id || product.id;
-                const displayImg = product.images && product.images.length > 0 ? product.images[0] : product.image;
-                return (
-                  <div className="card merchant-item" key={pId}>
-                    {displayImg ? <img src={displayImg} alt={product.title || product.name || "Product"} /> : <div className="merchant-no-image">No image</div>}
-                    <div className="merchant-item-info">
-                      <span className="merchant-item-title">{product.title || product.name}</span>
-                      <span className="merchant-item-meta">₹{Number(product.price || 0).toLocaleString("en-IN")} {" · "} Stock {product.stock ?? 0}</span>
-                      {normalizeHighlights(product.highlights).length > 0 && (
-                        <span className="merchant-item-meta" style={{ marginTop: "4px" }}>{normalizeHighlights(product.highlights).length} product highlights</span>
-                      )}
+                      <div style={{ display: "flex", gap: "8px" }}>
+                        <button type="button" onClick={() => startEdit(product)} aria-label="Edit" style={{ background: "#f8fafc", border: "1px solid #cbd5e1", padding: "6px", borderRadius: "6px", cursor: "pointer", color: "#475569" }}><Pencil size={15} /></button>
+                        <button type="button" onClick={() => handleDelete(pId)} aria-label="Delete" style={{ background: "#f8fafc", border: "1px solid #cbd5e1", padding: "6px", borderRadius: "6px", cursor: "pointer", color: "#475569" }}><Trash2 size={15} /></button>
+                      </div>
                     </div>
-                    <div className="merchant-item-actions">
-                      <button type="button" onClick={() => startEdit(product)} aria-label="Edit"><Pencil size={15} /></button>
-                      <button type="button" onClick={() => handleDelete(pId)} aria-label="Delete"><Trash2 size={15} /></button>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}
+
       </main>
     </div>
   );

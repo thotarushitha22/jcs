@@ -1,4 +1,4 @@
-/* Layout Container matching the sleek reference design */
+/* Layout Container: split screen, brand side + form side */
 .auth-split-container {
   display: flex;
   width: 100vw;
@@ -12,38 +12,45 @@
   font-family: inherit;
 }
 
-/* Left Pane: Vibrant Blue Gradient Brand Side */
+/* Left Pane: navy gradient brand side */
 .auth-left-pane {
   flex: 1.1;
   background: linear-gradient(145deg, #0a1f38 0%, #0f2a4a 55%, #1b4b82 135%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 60px 80px;
+  padding: 56px 80px 40px;
   color: #ffffff;
   position: relative;
+  isolation: isolate;
 }
 
-.brand-header-area {
+/* soft light on the navy side */
+.auth-left-pane::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(96, 165, 250, 0.14) 0, transparent 38%),
+    radial-gradient(circle at 88% 82%, rgba(96, 165, 250, 0.12) 0, transparent 42%);
+}
+
+/* two older rules in other files style "...header..." classes; keep the login transparent */
+.auth-split-container .brand-header-area {
   display: flex;
   align-items: center;
-  gap: 10px;
+  background: transparent !important;
+  background-color: transparent !important;
+  color: #ffffff !important;
 }
 
-.brand-logo-icon {
-  font-size: 14px;
-  background: rgba(255, 255, 255, 0.2);
-  padding: 8px 10px;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.brand-logo-text {
-  font-size: 16px;
-  font-weight: 800;
-  letter-spacing: 1px;
+.brand-logo-img {
+  height: 64px;
+  width: auto;
+  display: block;
+  object-fit: contain;
 }
 
 .brand-center-area {
@@ -83,7 +90,38 @@
   line-height: 1.6;
 }
 
-/* Floating interactive circle arrow bubble on the divider border */
+/* trust points */
+.brand-points {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.brand-points li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: #e6eefb;
+}
+
+.brand-points li svg {
+  flex-shrink: 0;
+  box-sizing: content-box;
+  padding: 6px;
+  color: #ffffff;
+  background: #2563eb;
+  border-radius: 50%;
+}
+
+.brand-footer {
+  font-size: 12px;
+  color: #8fa6c8;
+}
+
+/* Floating circle arrow on the divider border */
 .floating-arrow-bubble {
   position: absolute;
   right: -24px;
@@ -103,7 +141,7 @@
   z-index: 10;
 }
 
-/* Right Pane: Clean Light Form Side */
+/* Right Pane: light form side */
 .auth-right-pane {
   flex: 0.9;
   background: #f3f6fb;
@@ -114,9 +152,15 @@
   overflow-y: auto;
 }
 
+/* the form sits in a white card */
 .auth-card-wrapper {
   width: 100%;
-  max-width: 440px;
+  max-width: 460px;
+  background: #ffffff;
+  border: 1px solid #d9e2ef;
+  border-radius: 16px;
+  padding: 28px 32px 32px;
+  box-shadow: 0 10px 30px -12px rgba(15, 42, 74, 0.22);
 }
 
 .auth-top-nav {
@@ -134,6 +178,9 @@
 }
 
 .back-home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   color: #475569;
   text-decoration: none;
@@ -173,7 +220,10 @@
 }
 
 .role-btn {
-  padding: 6px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 18px;
   border: none;
   background: transparent;
   color: #64748b;
@@ -181,6 +231,10 @@
   cursor: pointer;
   font-size: 13px;
   transition: all 0.2s ease;
+}
+
+.role-btn:hover {
+  color: #0f2a4a;
 }
 
 .role-btn.active {
@@ -226,6 +280,7 @@
   color: #0f172a;
   outline: none;
   transition: border-color 0.2s, background-color 0.2s;
+  box-sizing: border-box;
 }
 
 .field-block input::placeholder {
@@ -238,15 +293,76 @@
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
 }
 
-.helper-hint {
-  display: block;
-  margin-top: 5px;
-  color: #64748b;
-  line-height: 1.4;
-  font-size: 11px;
+/* show / hide password */
+.password-wrap {
+  position: relative;
+}
+
+.password-wrap input {
+  padding-right: 64px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.password-toggle:hover {
+  text-decoration: underline;
+}
+
+/* remember me + forgot password on one line */
+.login-options-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: -6px 0 6px;
+}
+
+.remember-me {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #475569;
+  cursor: pointer;
+}
+
+.remember-me input {
+  width: 16px;
+  height: 16px;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.forgot-link {
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.forgot-link:hover {
+  text-decoration: underline;
 }
 
 .btn-primary-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   width: 100%;
   padding: 14px;
   background-color: #2563eb;
@@ -263,6 +379,19 @@
 
 .btn-primary-action:hover {
   background-color: #1d4ed8;
+}
+
+.btn-primary-action:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.login-spin {
+  animation: login-spin 0.8s linear infinite;
+}
+
+@keyframes login-spin {
+  to { transform: rotate(360deg); }
 }
 
 .auth-switch-prompt {
@@ -293,136 +422,6 @@
   text-align: center;
 }
 
-.auth-error-alert {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #dc2626;
-  padding: 10px;
-  border-radius: 6px;
-  font-size: 13px;
-  margin-bottom: 14px;
-  text-align: center;
-}
-
-/* Responsive behavior for mobile viewports */
-@media (max-width: 768px) {
-  .auth-left-pane {
-    display: none;
-  }
-  .auth-right-pane {
-    flex: 1;
-  }
-}
-/* =========================================================
-   FORGOT PASSWORD
-========================================================= */
-
-.forgot-password-row {
-  display: flex;
-  justify-content: flex-end;
-
-  margin-top: -5px;
-  margin-bottom: 4px;
-}
-
-.forgot-password-row a {
-  color: #2563eb;
-  font-size: 13px;
-  font-weight: 600;
-
-  text-decoration: none;
-
-  cursor: pointer;
-}
-
-.forgot-password-row a:hover {
-  text-decoration: underline;
-}
-
-/* =========================================================
-   NAVY + BLUE THEME (same colours as the site header)
-   navy #0f2a4a   blue #2563eb   dark blue #1d4ed8
-========================================================= */
-
-/* Two older rules in other files also style these classes
-   (Home.css turns every "...header..." class dark, MerchantDashboard.css
-   sizes ".brand-logo-icon"). The rules below are more specific, so the login keeps its own look. */
-.auth-split-container .brand-header-area {
-  background: transparent !important;
-  background-color: transparent !important;
-  color: #ffffff !important;
-}
-
-/* blue "logo box", like the JCS box in the header */
-.auth-split-container .brand-logo-icon {
-  width: auto;
-  height: auto;
-  background: #2563eb;
-  color: #ffffff;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 14px;
-}
-
-.auth-split-container .brand-logo-text {
-  color: #ffffff;
-}
-
-/* soft light on the navy side */
-.auth-left-pane {
-  isolation: isolate;
-}
-
-.auth-left-pane::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 12% 18%, rgba(96, 165, 250, 0.14) 0, transparent 38%),
-    radial-gradient(circle at 88% 82%, rgba(96, 165, 250, 0.12) 0, transparent 42%);
-}
-
-.brand-points {
-  list-style: none;
-  margin: 28px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 12px;
-}
-
-.brand-points li {
-  position: relative;
-  padding-left: 28px;
-  font-size: 14px;
-  color: #e6eefb;
-}
-
-.brand-points li::before {
-  content: "✓";
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #2563eb;
-  color: #ffffff;
-  font-size: 12px;
-  line-height: 20px;
-  text-align: center;
-}
-
-/* the form sits in a white card */
-.auth-card-wrapper {
-  background: #ffffff;
-  border: 1px solid #d9e2ef;
-  border-radius: 16px;
-  padding: 28px 32px 32px;
-  box-shadow: 0 10px 30px -12px rgba(15, 42, 74, 0.22);
-}
-
 /* "please sign in" notice */
 .auth-info-alert {
   color: #0f2a4a;
@@ -435,35 +434,53 @@
   text-align: center;
 }
 
-/* show / hide password */
-.password-wrap {
-  position: relative;
+.auth-error-alert {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  margin-bottom: 14px;
+  text-align: center;
 }
 
-.password-wrap input {
-  padding-right: 64px;
+/* ---------- smaller screens ---------- */
+
+@media (max-width: 1100px) {
+  .auth-left-pane { padding: 48px 48px 32px; }
+  .brand-title { font-size: 38px; }
 }
 
-.password-toggle {
-  position: absolute;
-  top: 50%;
-  right: 10px;
-  transform: translateY(-50%);
-  border: none;
-  background: transparent;
-  color: #2563eb;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 4px 6px;
-}
-
-.password-toggle:hover {
-  text-decoration: underline;
-}
-
+/* phones and small tablets: the brand side becomes a slim banner on top */
 @media (max-width: 768px) {
+  .auth-split-container {
+    flex-direction: column;
+  }
+
+  .auth-left-pane {
+    flex: 0 0 auto;
+    padding: 14px 20px;
+    justify-content: center;
+  }
+
+  .brand-logo-img { height: 44px; }
+
+  .brand-center-area,
+  .brand-footer,
+  .floating-arrow-bubble {
+    display: none;
+  }
+
+  .auth-right-pane {
+    flex: 1;
+    align-items: flex-start;
+    padding: 20px 16px;
+  }
+
   .auth-card-wrapper {
     padding: 22px 18px 26px;
   }
+
+  .form-main-heading { font-size: 26px; }
 }

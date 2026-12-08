@@ -18,13 +18,13 @@ import {
 } from "./context/CartContext";
 
 import Navbar from "./components/Navbar";
-import CategoryBar from "./components/CategoryBar"; // <-- ADDED: category strip under the header
+import CategoryBar from "./components/CategoryBar"; // category strip under the header
 import Footer from "./components/Footer";
 import LiveTour from "./components/LiveTour";
 import Chatbot from "./components/Chatbot";
 
 import Home from "./pages/Home";
-import Products from "./pages/Products"; // <-- ADDED: Imported the new Products page
+import Products from "./pages/Products";
 import ProductDetail from "./pages/ProductDetail";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
@@ -37,6 +37,7 @@ import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import Register from "./pages/Register";
 import Support from "./pages/Support";
+import Faq from "./pages/Faq"; // <-- ADDED: static FAQ page
 
 import Account from "./pages/Account";
 import NotificationPreferences from "./pages/NotificationPreferences";
@@ -282,6 +283,16 @@ function MainStoreLayout() {
           path="/support"
           element={
             <Support />
+          }
+        />
+
+
+        {/* FAQ (static page) */}
+
+        <Route
+          path="/faq"
+          element={
+            <Faq />
           }
         />
 

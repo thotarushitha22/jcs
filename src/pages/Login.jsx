@@ -1,9 +1,22 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import { ArrowLeft, User, Store, Loader2, ShieldCheck, Zap, Truck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import "./Login.css";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Put the white logo file in the /public folder with exactly this name
+const LOGO_SRC = "/jcs-global-logo-white.png";
+
+// "Remember me" only remembers the email address, never the password
+const REMEMBER_KEY = "jcs_remember_email";
+
+const POINTS = [
+  { icon: ShieldCheck, text: "GST-verified buyers and sellers" },
+  { icon: Zap, text: "Orders dispatched within 24 hours" },
+  { icon: Truck, text: "Every shipment tracked, stop by stop" },
+];
 
 export default function Login() {
   const { login, logout } = useAuth();
@@ -11,6 +24,7 @@ export default function Login() {
   const location = useLocation();
 
   const justRegistered = location.state?.justRegistered;
+  const infoMessage = location.state?.message; // e.g. "Please sign in to continue."
   const initialRole = location.state?.accountType || "customer";
 
   const [selectedRole, setSelectedRole] = useState(
@@ -19,24 +33,26 @@ export default function Login() {
       : "customer"
   );
 
-  const [email, setEmail] = useState("");
+  const savedEmail = localStorage.getItem(REMEMBER_KEY) || "";
+
+  const [email, setEmail] = useState(savedEmail);
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(Boolean(savedEmail));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const roleConfig = {
     customer: {
       title: "Welcome Back!",
-      subtitle:
-        "Access wholesale pricing as a verified retailer.",
+      subtitle: "Access wholesale pricing as a verified retailer.",
       placeholder: "you@business.com",
       buttonText: "Login as Customer",
     },
 
     merchant: {
       title: "Merchant Portal",
-      subtitle:
-        "Login to manage your JCSGlobal store",
+      subtitle: "Login to manage your JCSGlobal store",
       placeholder: "merchant@jcsglobal.com",
       buttonText: "Login as Merchant",
     },
@@ -88,17 +104,11 @@ export default function Login() {
         res?.user ||
         res?.data?.user ||
         res ||
-        JSON.parse(
-          localStorage.getItem("user") || "{}"
-        );
+        JSON.parse(localStorage.getItem("user") || "{}");
 
-      const userRole = String(
-        loggedInUser?.role || ""
-      ).toLowerCase();
+      const userRole = String(loggedInUser?.role || "").toLowerCase();
 
-      const userEmail = String(
-        loggedInUser?.email || email
-      ).toLowerCase();
+      const userEmail = String(loggedInUser?.email || email).toLowerCase();
 
       const isMerchant = [
         "merchant",
@@ -109,9 +119,7 @@ export default function Login() {
       ].includes(userRole);
 
       const isAdmin =
-        userEmail ===
-          "thotarushitha22@gmail.com" ||
-        userRole === "admin";
+        userEmail === "thotarushitha22@gmail.com" || userRole === "admin";
 
       /* CUSTOMER LOGIN VALIDATION */
 
@@ -153,14 +161,20 @@ export default function Login() {
         }
       }
 
+      /* REMEMBER ME (email only) */
+
+      if (remember) {
+        localStorage.setItem(REMEMBER_KEY, email.trim());
+      } else {
+        localStorage.removeItem(REMEMBER_KEY);
+      }
+
       /* REDIRECT */
 
       // customers go back to the page they came from (for example the mobiles list)
       const from = location.state?.from;
       const safeFrom =
-        typeof from === "string" &&
-        from.startsWith("/") &&
-        !from.startsWith("//")
+        typeof from === "string" && from.startsWith("/") && !from.startsWith("//")
           ? from
           : "/";
 
@@ -170,10 +184,7 @@ export default function Login() {
         navigate(safeFrom, { replace: true });
       }
     } catch (err) {
-      console.error(
-        "Login error:",
-        err
-      );
+      console.error("Login error:", err);
 
       logout();
 
@@ -198,15 +209,7 @@ export default function Login() {
       <div className="auth-left-pane">
 
         <div className="brand-header-area">
-
-          <span className="brand-logo-icon">
-            ▲
-          </span>
-
-          <span className="brand-logo-text">
-            JCS GLOBAL
-          </span>
-
+          <img src={LOGO_SRC} alt="JCS Global" className="brand-logo-img" />
         </div>
 
         <div className="brand-center-area">
@@ -228,6 +231,19 @@ export default function Login() {
             trade, electronics, and bulk distribution.
           </p>
 
+          <ul className="brand-points">
+            {POINTS.map(({ icon: Icon, text }) => (
+              <li key={text}>
+                <Icon size={14} aria-hidden="true" />
+                {text}
+              </li>
+            ))}
+          </ul>
+
+        </div>
+
+        <div className="brand-footer">
+          © {new Date().getFullYear()} JCSGlobal. All prices exclude GST.
         </div>
 
         <div className="floating-arrow-bubble">
@@ -251,11 +267,8 @@ export default function Login() {
               SECURE PORTAL
             </span>
 
-            <Link
-              to="/"
-              className="back-home-link"
-            >
-              ← Back to store
+            <Link to="/" className="back-home-link">
+              <ArrowLeft size={16} aria-hidden="true" /> Back to store
             </Link>
 
           </div>
@@ -279,32 +292,20 @@ export default function Login() {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    switchRole("customer")
-                  }
-                  className={`role-btn ${
-                    selectedRole ===
-                    "customer"
-                      ? "active"
-                      : ""
-                  }`}
+                  onClick={() => switchRole("customer")}
+                  aria-pressed={selectedRole === "customer"}
+                  className={`role-btn ${selectedRole === "customer" ? "active" : ""}`}
                 >
-                  👤 Customer
+                  <User size={16} aria-hidden="true" /> Customer
                 </button>
 
                 <button
                   type="button"
-                  onClick={() =>
-                    switchRole("merchant")
-                  }
-                  className={`role-btn ${
-                    selectedRole ===
-                    "merchant"
-                      ? "active"
-                      : ""
-                  }`}
+                  onClick={() => switchRole("merchant")}
+                  aria-pressed={selectedRole === "merchant"}
+                  className={`role-btn ${selectedRole === "merchant" ? "active" : ""}`}
                 >
-                  🏪 Merchant
+                  <Store size={16} aria-hidden="true" /> Merchant
                 </button>
 
               </div>
@@ -325,19 +326,24 @@ export default function Login() {
 
             {/* REGISTER SUCCESS */}
 
-            {justRegistered &&
-              !error && (
-                <p className="auth-success-alert">
-                  Account created successfully!
-                  Please sign in.
-                </p>
-              )}
+            {justRegistered && !error && (
+              <p className="auth-success-alert">
+                Account created successfully! Please sign in.
+              </p>
+            )}
+
+
+            {/* "please sign in" notice from a protected page */}
+
+            {infoMessage && !justRegistered && !error && (
+              <p className="auth-info-alert">{infoMessage}</p>
+            )}
 
 
             {/* ERROR */}
 
             {error && (
-              <p className="auth-error-alert">
+              <p className="auth-error-alert" role="alert">
                 {error}
               </p>
             )}
@@ -347,21 +353,16 @@ export default function Login() {
 
             <div className="field-block">
 
-              <label>
+              <label htmlFor="login-email">
                 Email Address
               </label>
 
               <input
+                id="login-email"
                 type="email"
                 value={email}
-                onChange={(e) =>
-                  setEmail(
-                    e.target.value
-                  )
-                }
-                placeholder={
-                  currentConfig.placeholder
-                }
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={currentConfig.placeholder}
                 autoComplete="email"
               />
 
@@ -372,32 +373,47 @@ export default function Login() {
 
             <div className="field-block">
 
-              <label>
+              <label htmlFor="login-password">
                 Password
               </label>
 
-              <input
-                type="password"
-                value={password}
-                onChange={(e) =>
-                  setPassword(
-                    e.target.value
-                  )
-                }
-                placeholder="Enter your password"
-                autoComplete="current-password"
-              />
+              <div className="password-wrap">
+                <input
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                />
+
+                <button
+                  type="button"
+                  className="password-toggle"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
 
             </div>
 
 
-            {/* FORGOT PASSWORD */}
+            {/* REMEMBER ME + FORGOT PASSWORD */}
 
-            <div className="forgot-password-row">
+            <div className="login-options-row">
 
-              <Link
-                to="/forgot-password"
-              >
+              <label className="remember-me">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                />
+                Remember my email
+              </label>
+
+              <Link to="/forgot-password" className="forgot-link">
                 Forgot Password?
               </Link>
 
@@ -411,9 +427,13 @@ export default function Login() {
               className="btn-primary-action"
               disabled={loading}
             >
-              {loading
-                ? "Signing in…"
-                : currentConfig.buttonText}
+              {loading ? (
+                <>
+                  <Loader2 size={16} className="login-spin" aria-hidden="true" /> Signing in…
+                </>
+              ) : (
+                currentConfig.buttonText
+              )}
             </button>
 
 
@@ -421,18 +441,13 @@ export default function Login() {
 
             <p className="auth-switch-prompt">
 
-              {selectedRole ===
-              "merchant" ? (
+              {selectedRole === "merchant" ? (
                 <>
-                  Don't have a merchant
-                  account?{" "}
+                  Don't have a merchant account?{" "}
 
                   <Link
                     to="/register"
-                    state={{
-                      defaultRole:
-                        "merchant",
-                    }}
+                    state={{ defaultRole: "merchant" }}
                   >
                     Register as Merchant
                   </Link>
@@ -443,10 +458,7 @@ export default function Login() {
 
                   <Link
                     to="/register"
-                    state={{
-                      defaultRole:
-                        "buyer",
-                    }}
+                    state={{ defaultRole: "buyer" }}
                   >
                     Create an account
                   </Link>

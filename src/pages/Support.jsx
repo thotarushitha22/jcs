@@ -1,9 +1,16 @@
 import { Link } from "react-router-dom";
-import { Mail, Phone, MapPin, MessageSquare, Package, ClipboardList } from "lucide-react";
+import { Mail, Phone, MapPin, MessageSquare, Package, ClipboardList, ChevronDown, ArrowRight } from "lucide-react";
 import BackButton from "../components/BackButton";
+import { FAQS } from "../utils/faqData"; // same questions as the /faq page
 import "./Support.css";
+import "./Faq.css"; // reuse the question styles
+
+// how many questions to show here; the rest are on the FAQ page
+const PREVIEW_COUNT = 6;
 
 export default function Support() {
+  const preview = FAQS.slice(0, PREVIEW_COUNT);
+
   return (
     <div className="page container support">
       <div className="support-top">
@@ -71,6 +78,29 @@ export default function Support() {
           </div>
         </Link>
       </div>
+
+      {/* FAQs */}
+      <section className="support-faq">
+        <div className="support-faq-head">
+          <h2>Frequently asked questions</h2>
+          <Link to="/faq" className="support-faq-all">
+            View all FAQs <ArrowRight size={16} />
+          </Link>
+        </div>
+
+        <div className="faq-list">
+          {preview.map((f) => (
+            <details className="faq-item" key={f.q}>
+              <summary>
+                <span className="faq-tag">{f.category}</span>
+                <span className="faq-q">{f.q}</span>
+                <ChevronDown size={20} className="faq-chevron" aria-hidden="true" />
+              </summary>
+              <p className="faq-a">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
